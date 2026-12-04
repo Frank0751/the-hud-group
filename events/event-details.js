@@ -18,7 +18,7 @@ window.TSF_EVENT = {
 
   orientation: 'Tuesday 29 December 2026, 7:00 PM GMT, online (60 minutes)',
   week1: 'Friday 1 January 2027',
-  sessionTime: 'Fridays, 7:00 PM GMT',
+  sessionTime: 'Fridays, 6:00 to 8:00 PM GMT',
   portal: 'the-hud-group.vercel.app/portal',
   email: 'engage@thehudgroupglobal.org',
 

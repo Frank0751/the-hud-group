@@ -119,7 +119,6 @@ function doPost(e) {
     if (app.kind === 'contact') {
       return json_(handleContact_(app));
     }
-
     if (CONFIG.CLOSES_AT && new Date() > new Date(CONFIG.CLOSES_AT)) {
       return json_({ ok: false, closed: true, error: 'Applications for The Shadrach Fellowship 2026/2027 closed on 20 November 2026. Thank you for your interest.' });
     }

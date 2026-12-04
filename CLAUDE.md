@@ -22,6 +22,9 @@ the-hud-group/
   contribute.html     ← Giving / donate page
   apply.html          ← TSF 2026/2027 application form (6-step form, posts to Google Apps Script)
   portal.html         ← TSF Fellows and Admin Portal (private, /portal), with assets/portal.js and assets/portal.css
+  evaluate.html       ← TSF 2026 evaluation (noindex, /evaluate, closes 18 Dec 2026); role-based questions, posts to
+                        its own Apps Script (backend/tsf-evaluation/Code.gs) and its own sheet, "TSF  Evaluation 2026".
+                        Named responses; fellows see their own DBS and attendance counts to confirm. Private data.
   backend/
     tsf-applications/ ← Code.gs (Apps Script receiver) + README.md (5-minute setup)
     tsf-portal/       ← Code.gs (portal backend), appsscript.json, README.md (setup)

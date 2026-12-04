@@ -3,7 +3,7 @@
  * Images and web fonts: served from the saved copy at once, refreshed in the background.
  * Form submissions (POST to Google Apps Script) are never touched.
  * Bump VERSION to force every visitor onto fresh copies. */
-const VERSION = 'hud-v1';
+const VERSION = 'hud-v2';
 const SHELL = ['/apply', '/manifest.webmanifest', '/images/the-hud-group-logo.png', '/images/the-hud-group-logo-dark.png', '/images/icons/icon-192.png'];
 const FONT_HOSTS = ['api.fontshare.com', 'cdn.fontshare.com', 'fonts.googleapis.com', 'fonts.gstatic.com'];
 

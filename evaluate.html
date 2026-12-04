@@ -1,0 +1,477 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TSF 2026 Evaluation | The Shadrach Fellowship</title>
+<meta name="robots" content="noindex, nofollow">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#320c32">
+<link rel="icon" type="image/png" sizes="32x32" href="images/icons/favicon-32.png">
+<link rel="apple-touch-icon" href="images/icons/apple-touch-icon.png">
+<link rel="preconnect" href="https://api.fontshare.com" crossorigin>
+<link rel="preconnect" href="https://cdn.fontshare.com" crossorigin>
+<link rel="stylesheet" href="https://api.fontshare.com/v2/css?f[]=satoshi@400,500,700&f[]=gambetta@500,501,600&display=swap">
+<style>
+:root{
+  --purple:#541854;--purple-dark:#320c32;--purple-mid:#7a297a;--purple-light:#b668b6;--purple-pale:#fbf4fb;
+  --peach:#ffb866;--peach-dark:#df6e0c;--peach-pale:#fff3e5;--orange:#fc9018;
+  --text:#1a1420;--muted:#6b5a68;--line:#e6d6e6;--bg:#f6f1f6;--surface:#ffffff;--heading:#320c32;
+  --accent-text:#b45309;--link:#7a297a;--field:#ffffff;--danger:#b3261e;--ok:#2d6a2d;
+  --font-h:'Gambetta',Georgia,serif;--font-b:'Satoshi',system-ui,sans-serif;--r:16px;
+}
+@media (prefers-color-scheme:dark){
+  :root{--text:#f1e9f1;--muted:#b9a8b7;--line:#43284a;--bg:#150a17;--surface:#22112a;--heading:#f6e8f6;--accent-text:#ffb866;--link:#e0a8e0;--field:#1a0d20;--danger:#ff9e94;--ok:#9be29b;--purple-pale:#2b1633;--peach-pale:#33200f}
+}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:auto}
+body{font-family:var(--font-b);background:var(--bg);color:var(--text);line-height:1.6;-webkit-font-smoothing:antialiased}
+a{color:var(--link)}
+h1,h2,h3{font-family:var(--font-h);font-weight:600;color:var(--heading);line-height:1.15;text-align:center}
+.top{background:#fff;border-bottom:1px solid var(--line);padding:12px 16px;text-align:center}
+.top img{height:44px;width:auto;display:inline-block}
+@media (prefers-color-scheme:dark){.top{background:#22112a}}
+.hero{background:radial-gradient(900px 500px at 100% 0%,rgba(252,144,24,.22),transparent 60%),linear-gradient(160deg,#320c32,#541854);color:#fff;text-align:center;padding:44px 20px 52px}
+.hero .k{font-size:13px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;color:var(--peach)}
+.hero h1{color:#fff;font-size:clamp(30px,6vw,46px);margin-top:10px}
+.hero p{max-width:640px;margin:14px auto 0;font-size:16px;text-align:justify;text-align-last:center;color:#f1e6f1}
+.pill{display:inline-block;margin-top:18px;background:rgba(252,144,24,.18);border:1px solid rgba(252,144,24,.6);color:var(--peach);border-radius:999px;padding:7px 18px;font-size:14px;font-weight:700}
+.wrap{max-width:760px;margin:-26px auto 60px;padding:0 16px;position:relative}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:26px 24px;box-shadow:0 14px 40px rgba(50,12,50,.10)}
+.prog{height:6px;background:var(--line);border-radius:6px;overflow:hidden;margin-bottom:6px}
+.prog i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--purple-mid),var(--orange));transition:width .25s}
+.stepinfo{font-size:13px;color:var(--muted);text-align:center;margin-bottom:18px}
+.card h2{font-size:26px;margin-bottom:6px}
+.lead{font-size:15px;color:var(--muted);text-align:justify;text-align-last:center;margin:0 auto 18px;max-width:600px}
+.honest{background:var(--peach-pale);border-left:4px solid var(--orange);border-radius:10px;padding:12px 14px;font-size:14.5px;text-align:justify;margin:0 0 20px}
+.q{margin:0 0 22px}
+.q>label,.q>.ql{display:block;font-weight:700;font-size:15.5px;margin-bottom:4px;text-align:left}
+.q .hint{font-size:13.5px;color:var(--muted);margin-bottom:8px;text-align:left}
+.req{color:var(--danger)}
+input[type=text],input[type=email],input[type=number],textarea,select{width:100%;font:inherit;font-size:16px;padding:11px 13px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);color:var(--text)}
+textarea{min-height:104px;resize:vertical;line-height:1.5}
+input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);outline-offset:1px;border-color:var(--orange)}
+.opts{display:grid;gap:8px}
+.opt{position:relative}
+.opt input{position:absolute;opacity:0;inset:0;width:100%;height:100%;cursor:pointer;margin:0}
+.opt span{display:block;padding:11px 14px;border:1.5px solid var(--line);border-radius:12px;background:var(--field);font-size:15.5px}
+.opt input:checked+span{border-color:var(--purple-mid);background:var(--purple-pale);box-shadow:inset 0 0 0 1px var(--purple-mid);font-weight:700}
+.opt input:focus-visible+span{outline:2px solid var(--orange);outline-offset:2px}
+.opt.multi span::before{content:'';display:inline-block;width:16px;height:16px;border:2px solid var(--purple-light);border-radius:4px;margin-right:10px;vertical-align:-3px}
+.opt.multi input:checked+span::before{background:var(--purple-mid);border-color:var(--purple-mid);box-shadow:inset 0 0 0 3px var(--field)}
+.scale{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+.scale .opt span{text-align:center;padding:11px 0;font-weight:700}
+.scale.big{grid-auto-flow:row;grid-template-columns:repeat(6,1fr)}
+.ends{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted);margin-top:5px}
+.grid{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.grow{padding:12px 14px;border-bottom:1px solid var(--line)}
+.grow:last-child{border-bottom:0}
+.grow:nth-child(odd){background:color-mix(in srgb,var(--purple-pale) 55%,transparent)}
+.grow .rl{font-weight:700;font-size:15px;margin-bottom:8px;text-align:left}
+.grow .opts{grid-template-columns:repeat(auto-fit,minmax(118px,1fr));gap:6px}
+.grow .opt span{padding:9px 10px;font-size:14.5px;text-align:center}
+.rec{background:var(--purple-pale);border:1.5px solid var(--purple-light);border-radius:12px;padding:14px 16px;margin-bottom:22px}
+.rec b{color:var(--purple)}
+@media (prefers-color-scheme:dark){.rec b{color:var(--peach)}}
+.rec p{font-size:15px;text-align:justify;margin-bottom:8px}
+.roles{display:grid;gap:8px}
+.err{color:var(--danger);font-size:14px;font-weight:700;margin-top:6px;text-align:left}
+.nav{display:flex;gap:10px;justify-content:space-between;margin-top:8px}
+.btn{font:inherit;font-weight:700;font-size:16px;padding:13px 26px;border-radius:999px;border:0;cursor:pointer}
+.btn.pri{background:var(--purple);color:#fff}
+.btn.pri:hover{background:var(--purple-mid)}
+.btn.sec{background:transparent;color:var(--link);border:1.5px solid var(--line)}
+.btn:disabled{opacity:.6;cursor:default}
+.hp{position:absolute;left:-9999px;width:1px;height:1px;overflow:hidden}
+.done{text-align:center;padding:12px 0}
+.done h2{font-size:30px}
+.done .ref{display:inline-block;margin:14px 0;background:var(--peach-pale);border:1.5px solid var(--orange);border-radius:12px;padding:10px 20px;font-weight:700;font-size:18px;color:var(--text)}
+.done p{max-width:560px;margin:10px auto;text-align:justify;text-align-last:center}
+.msg{background:var(--purple-pale);border-radius:12px;padding:16px;text-align:center}
+.foot{text-align:center;font-size:13px;color:var(--muted);padding:0 16px 40px}
+@media (max-width:560px){.hero p{text-align:center;text-align-last:auto}.card{padding:22px 16px}.scale.big{grid-template-columns:repeat(4,1fr)}.hero{padding:34px 16px 46px}}
+@media (prefers-reduced-motion:reduce){.prog i{transition:none}}
+</style>
+</head>
+<body>
+<div class="top"><picture><source media="(prefers-color-scheme:dark)" srcset="images/the-hud-group-logo-dark.png"><img src="images/the-hud-group-logo.png" alt="The HuD Group"></picture></div>
+<header class="hero">
+  <div class="k">The Shadrach Fellowship</div>
+  <h1>TSF 2026 Evaluation</h1>
+  <p>A year of becoming disciples who make disciples. Tell us honestly what it did in you, what it did through you, and what we should change. It takes about 10 minutes.</p>
+  <div class="pill" id="deadline">Closes Friday 18 December 2026</div>
+</header>
+<main class="wrap">
+  <div class="card" id="card" aria-live="polite"><noscript>Please turn on JavaScript to complete the evaluation, or email engage@thehudgroupglobal.org.</noscript></div>
+</main>
+<p class="foot">Your answers go to the TSF team at engage@thehudgroupglobal.org and are stored privately. Questions? Write to engage@thehudgroupglobal.org.</p>
+
+<script>
+(function () {
+  'use strict';
+  var CONFIG = {
+    endpoint: 'https://script.google.com/macros/s/AKfycbx1-35NnHeq3yMIZGR2r-wCbtEWHi57s1rpKLlXtggaJhey181gOzEwALlVQ6ocFCnz/exec',
+    deadline: '2026-12-18T23:59:59Z',
+    draftKey: 'tsf-eval-2026-draft'
+  };
+  var opened = Date.now();
+
+  /* ---------- question bank ---------- */
+  var SESSIONS = ['Discovery Bible Study', 'Purpose statements', 'Goal setting and sharing', 'DISC and self-awareness', 'Spiritual gifts', 'Disciple Ship', 'Emotionally Healthy Spirituality', 'DeepLEAD', 'Million Leaders Mandate', 'Making Ends Meet (Compass)', 'Life stories', 'Africa to the Rest', 'Inductive Bible Study', 'The God Chasing Retreat', 'Marriage and singleness'];
+  var AREAS = ['My walk with God', 'Knowing myself', 'Emotional health', 'Leadership', 'Family and relationships', 'Finances', 'Sharing my faith and making disciples', 'Sense of purpose and calling'];
+  var BARRIERS = ['Work or study', 'Time zone', 'Poor internet or data', 'Health', 'Family responsibilities', 'Travel', 'Unclear reminders', 'Loss of motivation', 'Cost', 'Nothing really held me back', 'Other'];
+  var BANDS = ['90% or more', '75 to 89%', '50 to 74%', 'Under 50%'];
+  var FELLOWS = ['Cynthia Kaminta', 'Evans Dormenyoh', 'Ezekiel Odoi', 'Eugenia Agyeiwaa Boadi', 'Francisca Akoto', 'Jonathan Akuaku', 'Keabetsoe Letuka', 'Mabel Appiah-Adjei', 'Nana Segu Yawson', 'Nancy Nyarko', 'Nii Noi Omaboe', 'Priscilla Akyaa Kyei-Baffour'];
+  var EST = ['90% or more', '75 to 89%', '50 to 74%', 'Under 50%', 'Left the cohort', 'Not sure'];
+
+  function consent() {
+    return { title: 'Before you finish', lead: 'These two questions let us use your words and photos in the report safely.', qs: [
+      { id: 'cq', q: 'May we quote what you wrote in our reports?', type: 'choice', req: true, opts: ['Yes, with my name', 'Yes, without my name', 'Please do not quote me'] },
+      { id: 'cp', q: 'May we use photos of you in TSF reports and posts?', type: 'choice', req: true, opts: ['Yes', 'No'] },
+      { id: 'cx', q: 'Anything else you want to tell us?', type: 'long' }
+    ] };
+  }
+  function nps(id) { return { id: id, q: 'How likely are you to recommend The Shadrach Fellowship to a friend? (0 means not at all, 10 means without hesitation)', type: 'nps', req: true }; }
+
+  var ROLES = {
+    'Fellow': { blurb: 'Core fellows of TSF 2026', sections: [
+      { title: 'Your year in numbers', lead: 'A quick look at how the year went for you.', records: true, qs: [
+        { id: 'f_att', q: 'Roughly what share of the Friday sessions did you attend?', type: 'choice', req: true, opts: BANDS },
+        { id: 'f_miss', q: 'When you missed a session, what mainly kept you away?', type: 'multi', opts: BARRIERS },
+        { id: 'f_bioy', q: 'How far are you in Bible in One Year?', type: 'choice', opts: ['Completed', '75 to 99%', '50 to 74%', '25 to 49%', 'Under 25%', 'Did not start'] },
+        { id: 'f_cal', q: 'How often do you use your prayer calendar?', type: 'choice', opts: ['Daily', 'Weekly', 'Now and then', 'Never started'] },
+        { id: 'f_fast', q: 'Did you join the 21-day fast?', type: 'choice', opts: ['All 21 days', 'Part of it', 'Did not take part'] },
+        { id: 'f_office', q: 'How often do you keep the Daily Office?', type: 'choice', opts: ['Most days', 'Weekly', 'Rarely', 'Never'] }
+      ] },
+      { title: 'The sessions', lead: 'Help us keep what works and change what does not.', qs: [
+        { id: 'f_top', q: 'Which three sessions or themes impacted you most?', type: 'multi', max: 3, hint: 'Choose up to 3.', opts: SESSIONS },
+        { id: 'f_topwhy', q: 'Why did they stand out?', type: 'long' },
+        { id: 'f_least', q: 'What was least useful, or what should change?', type: 'long' },
+        { id: 'f_rate', q: 'How well did each of these work for you?', type: 'grid', rows: ['The Friday time and length (6 to 8 PM GMT)', 'The online format', 'The content overall', 'The books and resources', 'Making Ends Meet with Compass'], scale: 5, ends: ['Poorly', 'Very well'], na: true }
+      ] },
+      { title: 'How you have grown', lead: 'Be honest. Growth is rarely even.', qs: [
+        { id: 'f_grow', q: 'How much have you grown in each area this year?', type: 'grid', rows: AREAS, scale: 5, ends: ['Not at all', 'A great deal'] },
+        { id: 'f_quarter', q: 'Which quarter shaped you most?', type: 'choice', opts: ['Spiritual Formation (January to March)', 'Missional Formation (April to June)', 'Leadership Formation (July to September)', 'Communal Formation (October to December)'] },
+        { id: 'f_change', q: 'What is the biggest change in you this year?', type: 'long', req: true }
+      ] },
+      { title: 'The impact you are making', lead: 'Numbers are fine. Round them if you are not sure.', qs: [
+        { id: 'f_dis', q: 'How many people are you discipling now?', type: 'num' },
+        { id: 'f_dismeet', q: 'How many of them meet with you regularly?', type: 'num' },
+        { id: 'f_dismult', q: 'How many of them are now discipling someone else?', type: 'num' },
+        { id: 'f_hi5', q: 'Your Hi 5 prayer group', type: 'choice', opts: ['Formed and meeting', 'Formed, not yet meeting', 'Not formed'] },
+        { id: 'f_upg', q: 'Which unreached people group did you adopt?', type: 'text', hint: 'Leave blank if none.' },
+        { id: 'f_gospel', q: 'About how many people have you led to Christ this year?', type: 'num' },
+        { id: 'f_story', q: 'Tell us one story of impact, through you or in you.', type: 'long' }
+      ] },
+      { title: 'The team and the community', lead: '', qs: [
+        { id: 'f_belong', q: 'How much did you feel you belonged in the cohort?', type: 'scale', max: 5, ends: ['Not at all', 'Completely'] },
+        { id: 'f_support', q: 'How supported did you feel by the TSF team?', type: 'scale', max: 5, ends: ['Not supported', 'Very supported'] },
+        { id: 'f_team', q: 'What is one thing the team should do better?', type: 'long' },
+        { id: 'f_barrier', q: 'What were your biggest obstacles this year?', type: 'multi', opts: BARRIERS },
+        { id: 'f_help', q: 'What would have helped?', type: 'long' }
+      ] },
+      { title: 'Looking ahead', lead: 'Your advice shapes 2027.', qs: [
+        nps('f_nps'),
+        { id: 'f_keep', q: 'What should we keep?', type: 'long' },
+        { id: 'f_chg', q: 'What should we change?', type: 'long' },
+        { id: 'f_idea', q: 'One idea for the 2027 fellowship?', type: 'long' },
+        { id: 'f_mentor', q: 'After graduation, would you mentor a TSFx mentee or a 2027 fellow?', type: 'choice', opts: ['Yes', 'Maybe', 'Not now'] },
+        { id: 'f_alumni', q: 'Would you join an alumni track?', type: 'choice', opts: ['Yes', 'Maybe', 'No'] },
+        { id: 'f_alt', q: 'When would an alumni session suit you best?', type: 'choice', opts: ['Weekday evenings', 'Friday after 7 PM', 'Saturday 7 to 8 PM', 'Other'] },
+        { id: 'f_test', q: 'A short testimony of what God did in you through TSF', type: 'long' }
+      ] },
+      consent()
+    ] },
+    'TSFx mentee': { blurb: 'Members of the TSF Annex', sections: [
+      { title: 'Your year', lead: '', qs: [
+        { id: 'm_att', q: 'Roughly what share of the Friday sessions did you attend?', type: 'choice', req: true, opts: BANDS },
+        { id: 'm_miss', q: 'When you missed a session, what mainly kept you away?', type: 'multi', opts: BARRIERS },
+        { id: 'm_top', q: 'Which three sessions or themes impacted you most?', type: 'multi', max: 3, hint: 'Choose up to 3.', opts: SESSIONS },
+        { id: 'm_topwhy', q: 'Why did they stand out?', type: 'long' },
+        { id: 'm_grow', q: 'How much have you grown in each area this year?', type: 'grid', rows: AREAS, scale: 5, ends: ['Not at all', 'A great deal'] },
+        { id: 'm_change', q: 'What is the biggest change in you this year?', type: 'long', req: true }
+      ] },
+      { title: 'Your mentor and your impact', lead: '', qs: [
+        { id: 'm_meet', q: 'How often did you meet your TSF 2025 mentor?', type: 'choice', opts: ['Weekly', 'Every two weeks', 'Monthly', 'Rarely', 'Not at all'] },
+        { id: 'm_help', q: 'How helpful was your mentor?', type: 'scale', max: 5, ends: ['Not helpful', 'Very helpful'] },
+        { id: 'm_mimp', q: 'How could the mentoring be better?', type: 'long' },
+        { id: 'm_dis', q: 'How many people are you discipling now?', type: 'num' },
+        { id: 'm_story', q: 'Tell us one story of impact, through you or in you.', type: 'long' }
+      ] },
+      { title: 'Looking ahead', lead: '', qs: [
+        nps('m_nps'),
+        { id: 'm_next', q: 'What do you hope to do next?', type: 'choice', opts: ['Apply for the core TSF cohort', 'Continue in TSFx', 'Not sure yet', 'Not continuing'] },
+        { id: 'm_keep', q: 'What should we keep?', type: 'long' },
+        { id: 'm_chg', q: 'What should we change?', type: 'long' }
+      ] },
+      consent()
+    ] },
+    'TSF 2025 mentor': { blurb: 'Graduates who mentored a TSFx member', sections: [
+      { title: 'Your mentoring', lead: '', qs: [
+        { id: 'g_who', q: 'Who did you mentor?', type: 'text', req: true },
+        { id: 'g_meet', q: 'How often did you meet?', type: 'choice', opts: ['Weekly', 'Every two weeks', 'Monthly', 'Rarely'] },
+        { id: 'g_hours', q: 'About how many hours a month did you give?', type: 'num' },
+        { id: 'g_prog', q: 'How is your mentee growing?', type: 'long' },
+        { id: 'g_hard', q: 'What was hardest about mentoring?', type: 'long' },
+        { id: 'g_own', q: 'How has mentoring shaped your own walk?', type: 'long' }
+      ] },
+      { title: 'Support and the future', lead: '', qs: [
+        { id: 'g_sup', q: 'How supported did you feel by the TSF team?', type: 'scale', max: 5, ends: ['Not supported', 'Very supported'] },
+        { id: 'g_need', q: 'What support or training do you need?', type: 'long' },
+        { id: 'g_cont', q: 'Will you mentor again?', type: 'choice', opts: ['Yes', 'Maybe', 'Not now'] },
+        nps('g_nps'),
+        { id: 'g_chg', q: 'What should we change?', type: 'long' }
+      ] },
+      consent()
+    ] },
+    'Facilitator': { blurb: 'Leads the sessions', sections: [
+      { title: 'The fellows', lead: 'Your private estimates. Fellows never see these.', qs: [
+        { id: 'fa_att', q: 'Your estimate of each fellow\'s attendance', type: 'grid', rows: FELLOWS, opts: EST },
+        { id: 'fa_eng', q: 'How engaged was the cohort overall?', type: 'scale', max: 5, ends: ['Not engaged', 'Very engaged'] },
+        { id: 'fa_follow', q: 'Which fellows need follow-up or care? (confidential)', type: 'long' },
+        { id: 'fa_multi', q: 'What do you see happening with multiplication among the fellows?', type: 'long' }
+      ] },
+      { title: 'The teaching', lead: '', qs: [
+        { id: 'fa_best', q: 'Which sessions landed best, and why?', type: 'long' },
+        { id: 'fa_worst', q: 'Which landed least, and why?', type: 'long' },
+        { id: 'fa_hyb', q: 'How well did the online and hybrid format work?', type: 'scale', max: 5, ends: ['Poorly', 'Very well'] },
+        { id: 'fa_work', q: 'How heavy was the preparation load?', type: 'choice', opts: ['Manageable', 'Heavy', 'Too heavy'] },
+        { id: 'fa_cur', q: 'What would you change in the curriculum for 2027?', type: 'long' }
+      ] },
+      { title: 'The year and the next', lead: '', qs: [
+        { id: 'fa_ret', q: 'What did the God Chasing Retreat teach us?', type: 'long' },
+        { id: 'fa_team', q: 'How can the team serve you and the fellows better?', type: 'long' },
+        { id: 'fa_next', q: 'Your priorities for 2027', type: 'long' },
+        nps('fa_nps')
+      ] },
+      consent()
+    ] },
+    'Associate': { blurb: 'Technical, media and follow-up support', sections: [
+      { title: 'Your role', lead: '', qs: [
+        { id: 'as_did', q: 'What did you do this year?', type: 'multi', opts: ['Zoom and technical hosting', 'Photos and video', 'Graphics', 'Social posts', 'Attendance and follow-up', 'Retreat logistics', 'Other'] },
+        { id: 'as_hours', q: 'About how many hours a week did it take?', type: 'choice', opts: ['Under 2', '2 to 5', '5 to 10', 'More than 10'] },
+        { id: 'as_work', q: 'What worked well?', type: 'long' },
+        { id: 'as_fail', q: 'What failed or slowed you down?', type: 'long' },
+        { id: 'as_need', q: 'What tools or training do you need?', type: 'long' }
+      ] },
+      { title: 'The fellows and the team', lead: '', qs: [
+        { id: 'as_fel', q: 'What have you noticed about the fellows this year?', type: 'long' },
+        { id: 'as_sup', q: 'How supported did you feel by the coordinator and facilitator?', type: 'scale', max: 5, ends: ['Not supported', 'Very supported'] },
+        { id: 'as_cont', q: 'Do you want to continue in 2027?', type: 'choice', opts: ['Yes', 'Maybe', 'No'] },
+        { id: 'as_next', q: 'Your ideas for 2027', type: 'long' },
+        nps('as_nps')
+      ] },
+      consent()
+    ] },
+    'Coordinator': { blurb: 'Runs operations', sections: [
+      { title: 'The fellows', lead: 'Your private estimates. Fellows never see these.', qs: [
+        { id: 'co_att', q: 'Your estimate of each fellow\'s attendance', type: 'grid', rows: FELLOWS, opts: EST },
+        { id: 'co_drop', q: 'Why did fellows drop off or step back?', type: 'long' }
+      ] },
+      { title: 'Operations', lead: '', qs: [
+        { id: 'co_proc', q: 'How did attendance, reminders and the sheets work?', type: 'long' },
+        { id: 'co_part', q: 'How did the partnerships work (Kwiverr, Compass, the Hayford family)?', type: 'long' },
+        { id: 'co_vol', q: 'How was the team and volunteer capacity?', type: 'long' },
+        { id: 'co_hours', q: 'About how many hours a week did coordinating take?', type: 'choice', opts: ['Under 5', '5 to 10', '10 to 20', 'More than 20'] },
+        { id: 'co_risk', q: 'Which risks or near misses should we plan for?', type: 'long' }
+      ] },
+      { title: '2027', lead: '', qs: [
+        { id: 'co_auto', q: 'What should we automate in the Fellows Portal?', type: 'long' },
+        { id: 'co_bud', q: 'What will we need in the 2027 budget?', type: 'long' },
+        { id: 'co_win', q: 'Our biggest wins this year', type: 'long' },
+        { id: 'co_les', q: 'Our biggest lessons', type: 'long' },
+        nps('co_nps')
+      ] },
+      consent()
+    ] },
+    'Fellow who left early': { blurb: 'Stepped back during the year', sections: [
+      { title: 'Your story', lead: 'Thank you for telling us, even though you left. This helps the next cohort.', qs: [
+        { id: 'l_why', q: 'What led you to step back?', type: 'multi', opts: BARRIERS },
+        { id: 'l_story', q: 'Tell us more, in your own words.', type: 'long' },
+        { id: 'l_keep', q: 'What was good about the time you had with us?', type: 'long' },
+        { id: 'l_help', q: 'What would have kept you?', type: 'long' },
+        { id: 'l_back', q: 'Would you consider joining a future cohort?', type: 'choice', opts: ['Yes', 'Maybe', 'No'] },
+        nps('l_nps')
+      ] },
+      consent()
+    ] }
+  };
+  var ROLE_NAMES = Object.keys(ROLES);
+
+  /* ---------- state ---------- */
+  var S = { step: 0, role: '', name: '', email: '', basedIn: '', a: {}, records: null, recChecked: '' };
+  var card = document.getElementById('card');
+  var closed = Date.now() > new Date(CONFIG.deadline).getTime();
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) { e.className = cls; } if (text != null) { e.textContent = text; } return e; }
+  function save() { try { localStorage.setItem(CONFIG.draftKey, JSON.stringify({ role: S.role, name: S.name, email: S.email, basedIn: S.basedIn, a: S.a })); } catch (e) { } }
+  function load() { try { var d = JSON.parse(localStorage.getItem(CONFIG.draftKey) || 'null'); if (d) { S.role = d.role || ''; S.name = d.name || ''; S.email = d.email || ''; S.basedIn = d.basedIn || ''; S.a = d.a || {}; } } catch (e) { } }
+  function clearDraft() { try { localStorage.removeItem(CONFIG.draftKey); } catch (e) { } }
+  function sections() { return S.role ? ROLES[S.role].sections : []; }
+  function total() { return sections().length + 1; }
+
+  /* ---------- rendering ---------- */
+  function progress(wrap) {
+    var p = el('div', 'prog'); var i = el('i'); i.style.width = Math.round((S.step / total()) * 100) + '%'; p.appendChild(i);
+    wrap.appendChild(p);
+    wrap.appendChild(el('div', 'stepinfo', S.step === 0 ? 'Step 1 of ' + (S.role ? total() : '?') : 'Step ' + (S.step + 1) + ' of ' + total()));
+  }
+  function optInput(type, name, val, checked, cls) {
+    var l = el('label', 'opt ' + (cls || '')); var i = document.createElement('input'); i.type = type; i.name = name; i.value = val; i.checked = checked; l.appendChild(i); l.appendChild(el('span', null, val)); return l;
+  }
+  function field(q) {
+    var wrap = el('div', 'q'); wrap.setAttribute('data-q', q.id);
+    var lab = el('div', 'ql'); lab.appendChild(document.createTextNode(q.q)); if (q.req) { var r = el('span', 'req', ' *'); lab.appendChild(r); } wrap.appendChild(lab);
+    if (q.hint) { wrap.appendChild(el('div', 'hint', q.hint)); }
+    var v = S.a[q.id];
+    if (q.type === 'text' || q.type === 'num') {
+      var i = document.createElement('input'); i.type = q.type === 'num' ? 'number' : 'text'; if (q.type === 'num') { i.min = '0'; i.inputMode = 'numeric'; } i.value = v == null ? '' : v; i.setAttribute('aria-label', q.q);
+      i.addEventListener('input', function () { S.a[q.id] = i.value; save(); }); wrap.appendChild(i);
+    } else if (q.type === 'long') {
+      var t = document.createElement('textarea'); t.value = v || ''; t.maxLength = 4000; t.setAttribute('aria-label', q.q);
+      t.addEventListener('input', function () { S.a[q.id] = t.value; save(); }); wrap.appendChild(t);
+    } else if (q.type === 'choice') {
+      var g = el('div', 'opts'); g.setAttribute('role', 'radiogroup');
+      q.opts.forEach(function (o) { var l = optInput('radio', q.id, o, v === o); l.firstChild.addEventListener('change', function () { S.a[q.id] = o; save(); }); g.appendChild(l); }); wrap.appendChild(g);
+    } else if (q.type === 'multi') {
+      var m = el('div', 'opts'); var cur = Array.isArray(v) ? v : [];
+      q.opts.forEach(function (o) {
+        var l = optInput('checkbox', q.id, o, cur.indexOf(o) !== -1, 'multi');
+        l.firstChild.addEventListener('change', function (e) {
+          var sel = Array.isArray(S.a[q.id]) ? S.a[q.id].slice() : [];
+          if (e.target.checked) { if (q.max && sel.length >= q.max) { e.target.checked = false; return; } sel.push(o); } else { sel = sel.filter(function (x) { return x !== o; }); }
+          S.a[q.id] = sel; save();
+        });
+        m.appendChild(l);
+      }); wrap.appendChild(m);
+    } else if (q.type === 'scale' || q.type === 'nps') {
+      var lo = q.type === 'nps' ? 0 : 1, hi = q.type === 'nps' ? 10 : q.max;
+      var sc = el('div', 'scale' + (q.type === 'nps' ? ' big' : '')); sc.setAttribute('role', 'radiogroup');
+      for (var n = lo; n <= hi; n++) { (function (n) { var l = optInput('radio', q.id, String(n), String(v) === String(n)); l.firstChild.addEventListener('change', function () { S.a[q.id] = String(n); save(); }); sc.appendChild(l); })(n); }
+      wrap.appendChild(sc);
+      var ends = q.ends || (q.type === 'nps' ? ['Not at all likely', 'Extremely likely'] : null);
+      if (ends) { var e = el('div', 'ends'); e.appendChild(el('span', null, ends[0])); e.appendChild(el('span', null, ends[1])); wrap.appendChild(e); }
+    } else if (q.type === 'grid') {
+      var gr = el('div', 'grid'); var cur2 = (v && typeof v === 'object') ? v : {};
+      q.rows.forEach(function (row, ri) {
+        var gw = el('div', 'grow'); gw.appendChild(el('div', 'rl', row));
+        var opts = q.opts || (function () { var a = []; for (var k = 1; k <= q.scale; k++) { a.push(String(k)); } if (q.na) { a.push('N/A'); } return a; })();
+        var sc2 = el('div', q.opts ? 'opts' : 'scale'); sc2.setAttribute('role', 'radiogroup');
+        opts.forEach(function (o) { var l = optInput('radio', q.id + '_' + ri, o, cur2[row] === o); l.firstChild.addEventListener('change', function () { var d = (S.a[q.id] && typeof S.a[q.id] === 'object') ? S.a[q.id] : {}; d[row] = o; S.a[q.id] = d; save(); }); sc2.appendChild(l); });
+        gw.appendChild(sc2);
+        if (q.ends && !q.opts) { var e2 = el('div', 'ends'); e2.appendChild(el('span', null, q.ends[0])); e2.appendChild(el('span', null, q.ends[1])); gw.appendChild(e2); }
+        gr.appendChild(gw);
+      });
+      wrap.appendChild(gr);
+    }
+    return wrap;
+  }
+  function navButtons(back, nextLabel, onNext) {
+    var n = el('div', 'nav'); var b = el('button', 'btn sec', 'Back'); b.type = 'button'; b.addEventListener('click', back); if (S.step === 0) { b.style.visibility = 'hidden'; } n.appendChild(b);
+    var nx = el('button', 'btn pri', nextLabel); nx.type = 'button'; nx.addEventListener('click', function () { onNext(nx); }); n.appendChild(nx); return { row: n, next: nx };
+  }
+  function showError(box, text) { var old = card.querySelector('.err'); if (old) { old.remove(); } var e = el('div', 'err', text); e.setAttribute('role', 'alert'); box.appendChild(e); }
+  function scrollTop() { window.scrollTo(0, 0); }
+
+  function renderClosed() {
+    card.textContent = '';
+    var d = el('div', 'done'); d.appendChild(el('h2', null, 'The evaluation has closed'));
+    d.appendChild(el('p', null, 'The TSF 2026 evaluation closed on 18 December 2026. If you still want to share something, please email engage@thehudgroupglobal.org.'));
+    card.appendChild(d);
+  }
+  function renderIntro() {
+    card.textContent = ''; progress(card);
+    card.appendChild(el('h2', null, 'First, who are you?'));
+    card.appendChild(el('p', 'lead', 'Choose your role. You will only see the questions for it.'));
+    var h = el('div', 'honest'); h.appendChild(document.createTextNode('Your answers are named so we can follow up and link them to the year\'s records, but only the TSF team reads them. We will not quote you without your permission. Please be honest: what is hard to say is often what helps us most.')); card.appendChild(h);
+    var rq = el('div', 'q'); rq.appendChild(el('div', 'ql', 'I am a')); var rs = el('div', 'roles'); rs.setAttribute('role', 'radiogroup');
+    ROLE_NAMES.forEach(function (r) { var l = optInput('radio', 'role', r + ' (' + ROLES[r].blurb + ')', S.role === r); l.firstChild.value = r; l.firstChild.addEventListener('change', function () { S.role = r; save(); var s = card.querySelector('.stepinfo'); if (s) { s.textContent = 'Step 1 of ' + total(); } }); rs.appendChild(l); });
+    rq.appendChild(rs); card.appendChild(rq);
+    [['name', 'Your full name', 'text', 'name', true], ['email', 'Your email', 'email', 'email', true], ['basedIn', 'Where are you based? (city and country)', 'text', 'address-level2', false]].forEach(function (f) {
+      var q = el('div', 'q'); var l = el('label', null, f[1]); if (f[4]) { l.appendChild(el('span', 'req', ' *')); } l.htmlFor = 'in_' + f[0]; q.appendChild(l);
+      var i = document.createElement('input'); i.type = f[2]; i.id = 'in_' + f[0]; i.autocomplete = f[3]; i.value = S[f[0]]; i.addEventListener('input', function () { S[f[0]] = i.value; save(); }); q.appendChild(i); card.appendChild(q);
+    });
+    var hp = el('div', 'hp'); var hi = document.createElement('input'); hi.type = 'text'; hi.name = 'website'; hi.tabIndex = -1; hi.autocomplete = 'off'; hi.id = 'hp'; hp.appendChild(hi); card.appendChild(hp);
+    var nb = navButtons(function () { }, 'Start', function (btn) {
+      if (!S.role) { return showError(card, 'Please choose your role.'); }
+      if (S.name.trim().length < 2) { return showError(card, 'Please enter your full name.'); }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(S.email.trim())) { return showError(card, 'Please enter a valid email address.'); }
+      btn.disabled = true; btn.textContent = 'Checking...';
+      lookup(function () { S.step = 1; render(); });
+    });
+    card.appendChild(nb.row);
+  }
+  function lookup(done) {
+    S.records = null;
+    if (S.role !== 'Fellow') { return done(); }
+    var finished = false; var t = setTimeout(function () { if (!finished) { finished = true; done(); } }, 6000);
+    post({ kind: 'evalLookup', name: S.name }).then(function (r) { if (r && r.ok && r.found) { S.records = r; } }).catch(function () { }).then(function () { clearTimeout(t); if (!finished) { finished = true; done(); } });
+  }
+  function recordsCard() {
+    var r = S.records; if (!r) { return null; }
+    var c = el('div', 'rec'); c.appendChild(el('b', null, 'Our records of your year'));
+    var p1 = el('p'); p1.appendChild(document.createTextNode('You shared your Discovery Bible Study reflection in ')); p1.appendChild(el('b', null, r.dbsWeeks + ' of ' + r.dbsTotal + ' weeks')); p1.appendChild(document.createTextNode('. This counts written reflections, so someone who attended without posting is not counted.')); c.appendChild(p1);
+    if (r.recorded >= 5) { var p2 = el('p'); p2.appendChild(document.createTextNode('The attendance sheet was only kept for the early months of the year (' + (r.recordedFrom || 'January to June') + '). In those entries you were marked present ')); p2.appendChild(el('b', null, r.present + ' of ' + r.recorded)); p2.appendChild(document.createTextNode(' times.')); c.appendChild(p2); }
+    var q = { id: 'f_recok', q: 'Do these records look right to you?', type: 'choice', opts: ['Yes, that looks right', 'Roughly right', 'No, I attended more than this shows', 'No, I attended less than this shows'] };
+    c.appendChild(field(q)); return c;
+  }
+  function renderSection() {
+    var sec = sections()[S.step - 1]; var last = S.step === sections().length;
+    card.textContent = ''; progress(card);
+    card.appendChild(el('h2', null, sec.title)); if (sec.lead) { card.appendChild(el('p', 'lead', sec.lead)); }
+    if (sec.records) { var rc = recordsCard(); if (rc) { card.appendChild(rc); } }
+    sec.qs.forEach(function (q) { card.appendChild(field(q)); });
+    var nb = navButtons(function () { S.step--; render(); }, last ? 'Submit' : 'Next', function (btn) {
+      for (var i = 0; i < sec.qs.length; i++) { var q = sec.qs[i]; if (q.req && !hasAnswer(q)) { var node = card.querySelector('[data-q="' + q.id + '"]'); if (node) { node.scrollIntoView({ block: 'center' }); } return showError(node || card, 'Please answer this question.'); } }
+      if (S.records && sec.records && !S.a.f_recok) { var rn = card.querySelector('[data-q="f_recok"]'); return showError(rn || card, 'Please tell us if the records look right.'); }
+      if (last) { submit(btn); } else { S.step++; render(); }
+    });
+    card.appendChild(nb.row);
+  }
+  function hasAnswer(q) { var v = S.a[q.id]; if (Array.isArray(v)) { return v.length > 0; } return v != null && String(v).trim() !== ''; }
+  function render() { if (closed) { return renderClosed(); } if (S.step === 0) { renderIntro(); } else { renderSection(); } scrollTop(); }
+
+  /* ---------- submit ---------- */
+  function post(body) {
+    return fetch(CONFIG.endpoint, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(body) }).then(function (r) { return r.json(); });
+  }
+  function collect() {
+    var out = [];
+    if (S.records) { out.push({ q: 'Records shown to you', a: 'DBS reflections ' + S.records.dbsWeeks + ' of ' + S.records.dbsTotal + '; attendance marked present ' + S.records.present + ' of ' + S.records.recorded }); }
+    sections().forEach(function (sec) {
+      sec.qs.forEach(function (q) {
+        var v = S.a[q.id];
+        if (q.type === 'grid') { if (v && typeof v === 'object') { Object.keys(v).forEach(function (row) { out.push({ q: q.q + ' | ' + row, a: v[row] }); }); } }
+        else if (v != null && String(v).trim() !== '') { out.push({ q: q.q, a: Array.isArray(v) ? v : String(v).trim() }); }
+      });
+    });
+    return out;
+  }
+  function submit(btn) {
+    btn.disabled = true; btn.textContent = 'Sending...';
+    var body = { kind: 'evaluation', role: S.role, name: S.name.trim(), email: S.email.trim(), basedIn: S.basedIn.trim(), answers: collect(), website: (document.getElementById('hp') || {}).value || '', elapsedMs: Date.now() - opened };
+    post(body).then(function (res) {
+      if (!res || !res.ok) { throw new Error(res && res.error ? res.error : 'Not sent'); }
+      clearDraft(); renderDone(res.ref);
+    }).catch(function (e) {
+      btn.disabled = false; btn.textContent = 'Submit';
+      var m = (e && e.message && e.message !== 'Failed to fetch' && e.message !== 'Not sent') ? e.message + ' ' : '';
+      var box = el('div', 'err'); box.setAttribute('role', 'alert'); box.appendChild(document.createTextNode(m + 'Your answers were not sent. They are saved on this device, so please try again, or email engage@thehudgroupglobal.org.')); var old = card.querySelector('.err'); if (old) { old.remove(); } card.appendChild(box);
+    });
+  }
+  function renderDone(ref) {
+    card.textContent = ''; var d = el('div', 'done');
+    d.appendChild(el('h2', null, 'Thank you'));
+    d.appendChild(el('p', null, 'Your evaluation has been received. What you shared will shape the report on TSF 2026 and the fellowship we build next. We are grateful for your honesty.'));
+    d.appendChild(el('div', 'ref', 'Reference ' + ref));
+    d.appendChild(el('p', null, 'May the Lord who began a good work in you carry it on to completion. Philippians 1:6'));
+    card.appendChild(d); scrollTop();
+  }
+
+  load();
+  if (closed) { document.getElementById('deadline').textContent = 'Closed on 18 December 2026'; }
+  render();
+})();
+</script>
+</body>
+</html>

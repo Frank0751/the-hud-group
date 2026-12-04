@@ -1460,7 +1460,7 @@ function setup() {
 
 function seedSettings_() {
   [['cohortName', 'TSF 2027'], ['programmeYear', '2027'], ['startDate', '2027-01-01'], ['endDate', '2027-12-31'],
-   ['bibleStart', '2027-01-01'], ['sessionTime', 'Fridays, 7:00 PM GMT'], ['meetingLink', ''], ['whatsappGroup', ''],
+   ['bibleStart', '2027-01-01'], ['sessionTime', 'Fridays, 6:00 to 8:00 PM GMT'], ['meetingLink', ''], ['whatsappGroup', ''],
    ['welcomeNote', 'Welcome to your year of formation. Everything for your journey lives here: sessions, reflections, your disciples, readings and reports.'],
    ['remindersOn', 'yes']].forEach(function (kv) { save_('Settings', { key: kv[0], value: kv[1] }); });
 }
