@@ -161,7 +161,7 @@ function evalSubmit_(m) {
   answers.forEach(function (a) {
     if (!a || typeof a !== 'object') { return; }
     var label = evClean_(a.q).replace(/\s+/g, ' ').slice(0, EVAL.MAX_LABEL_LENGTH);
-    var val = Array.isArray(a.a) ? a.a.map(clean_).join('; ') : evClean_(a.a);
+    var val = Array.isArray(a.a) ? a.a.map(evClean_).join('; ') : evClean_(a.a);
     if (!label || val === '') { return; }
     label = '[' + role + '] ' + label;
     if (seen[label]) { label += ' (' + (seen[label] + 1) + ')'; seen[label] = (seen[label] || 1) + 1; } else { seen[label] = 1; }
@@ -184,6 +184,9 @@ function evalSubmit_(m) {
     var head = sheet.getRange(1, 1, 1, sheet.getLastColumn()).getValues()[0].map(String);
     var fresh = clean.filter(function (c) { return head.indexOf(c.label) === -1; }).map(function (c) { return c.label; });
     if (fresh.length) {
+      // A sheet starts with 26 columns and writing past the edge fails, so widen it first.
+      var missing = head.length + fresh.length - sheet.getMaxColumns();
+      if (missing > 0) { sheet.insertColumnsAfter(sheet.getMaxColumns(), missing); }
       var hr = sheet.getRange(1, head.length + 1, 1, fresh.length);
       hr.setValues([fresh]).setFontWeight('bold').setBackground('#7a297a').setFontColor('#ffffff').setWrap(true).setVerticalAlignment('middle');
       head = head.concat(fresh);

@@ -442,7 +442,7 @@ input:focus,textarea:focus,select:focus{outline:2px solid var(--orange);outline-
       sec.qs.forEach(function (q) {
         var v = S.a[q.id];
         if (q.type === 'grid') { if (v && typeof v === 'object') { Object.keys(v).forEach(function (row) { out.push({ q: q.q + ' | ' + row, a: v[row] }); }); } }
-        else if (v != null && String(v).trim() !== '') { out.push({ q: q.q, a: Array.isArray(v) ? v : String(v).trim() }); }
+        else if (v != null && String(v).trim() !== '') { out.push({ q: q.q, a: Array.isArray(v) ? v.join('; ') : String(v).trim() }); }
       });
     });
     return out;
