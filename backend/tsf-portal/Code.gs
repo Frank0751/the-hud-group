@@ -85,7 +85,7 @@ var ATTENDANCE_LABEL = { present: 'Present', late: 'Late', excused: 'Absent with
 
 // type hints: j = JSON, n = number, b = boolean. Everything else is text.
 var SCHEMA = {
-  People: { key: 'id', cols: ['id', 'email', 'name', 'role', 'status', 'country', 'city', 'phone', 'whatsapp', 'cohort', 'bio', 'folderId', 'createdAt', 'updatedAt', 'photo', 'occupation', 'church', 'linkedin'] },
+  People: { key: 'id', cols: ['id', 'email', 'name', 'role', 'status', 'country', 'city', 'phone', 'whatsapp', 'cohort', 'bio', 'folderId', 'createdAt', 'updatedAt', 'photo', 'occupation', 'church', 'linkedin', 'birthday'] },
   Sessions: { key: 'id', cols: ['id', 'week', 'date', 'title', 'kind', 'passage', 'facilitator', 'link', 'resources', 'notes'], types: { week: 'n' } },
   Attendance: { key: 'id', cols: ['id', 'sessionId', 'personId', 'status', 'note', 'markedBy', 'updatedAt'] },
   Reflections: { key: 'id', cols: ['id', 'personId', 'sessionId', 'review', 'questions', 'iWill', 'scripture', 'shareWith', 'shared', 'feedback', 'feedbackBy', 'createdAt', 'updatedAt'], types: { shared: 'b' } },
@@ -109,7 +109,7 @@ var SCHEMA = {
 
 // What admins may create or edit through adminSave, and which fields.
 var ADMIN_EDITABLE = {
-  People: ['id', 'email', 'name', 'role', 'status', 'country', 'city', 'phone', 'whatsapp', 'cohort', 'bio', 'photo', 'occupation', 'church', 'linkedin'],
+  People: ['id', 'email', 'name', 'role', 'status', 'country', 'city', 'phone', 'whatsapp', 'cohort', 'bio', 'photo', 'occupation', 'church', 'linkedin', 'birthday'],
   Sessions: ['id', 'week', 'date', 'title', 'kind', 'passage', 'facilitator', 'link', 'resources', 'notes'],
   Tasks: ['id', 'kind', 'title', 'description', 'quarter', 'due', 'resourceId', 'required', 'order'],
   Resources: ['id', 'title', 'author', 'kind', 'link', 'description', 'quarter', 'order', 'gift'],
@@ -262,6 +262,17 @@ function text_(v, max) {
   return s.slice(0, max || CONFIG.MAX_TEXT);
 }
 function email_(v) { return text_(v, 200).toLowerCase(); }
+
+// A birthday is kept as month and day only ("03-14"), never the year, so ages stay private. Empty clears it.
+function birthday_(v) {
+  var s = text_(v, 10);
+  if (!s) return '';
+  var m = /^(\d{1,2})-(\d{1,2})$/.exec(s);
+  if (!m) fail_('Please choose both a month and a day for the birthday.');
+  var mo = +m[1], d = +m[2], max = [31, 29, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][mo - 1];
+  if (!max || d < 1 || d > max) fail_('That birthday is not a real date.');
+  return (mo < 10 ? '0' : '') + mo + '-' + (d < 10 ? '0' : '') + d;
+}
 function isEmail_(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v); }
 function isDate_(v) { return /^\d{4}-\d{2}-\d{2}$/.test(v); }
 function oneOf_(v, list, fallback) { return list.indexOf(v) >= 0 ? v : fallback; }
@@ -413,7 +424,7 @@ function publicSettings_() {
 }
 
 function publicPerson_(p) {
-  return { id: p.id, email: p.email, name: p.name, role: p.role, status: p.status, country: p.country, city: p.city, phone: p.phone, whatsapp: p.whatsapp, cohort: p.cohort, bio: p.bio, photo: p.photo || '', occupation: p.occupation || '', church: p.church || '', linkedin: p.linkedin || '' };
+  return { id: p.id, email: p.email, name: p.name, role: p.role, status: p.status, country: p.country, city: p.city, phone: p.phone, whatsapp: p.whatsapp, cohort: p.cohort, bio: p.bio, photo: p.photo || '', occupation: p.occupation || '', church: p.church || '', linkedin: p.linkedin || '', birthday: p.birthday || '' };
 }
 
 // Profile photos are small square JPEGs made in the browser and kept in the sheet as text (under 60 KB).
@@ -823,6 +834,7 @@ ACTIONS.saveProfile = function (b, me) {
   var limits = { phone: 40, whatsapp: 40, city: 80, country: 80, bio: 1500, occupation: 120, church: 120 };
   Object.keys(limits).forEach(function (k) { if (k in b) rec[k] = text_(b[k], limits[k]); });
   if ('linkedin' in b) rec.linkedin = link_(b.linkedin);
+  if ('birthday' in b) rec.birthday = birthday_(b.birthday);
   if ('photo' in b) rec.photo = photo_(b.photo);
   var saved = save_('People', rec);
   return { ok: true, me: publicPerson_(saved) };
@@ -1111,6 +1123,7 @@ ACTIONS.adminSave = function (b, me) {
       else if (type === 'b') rec[k] = !!rec[k];
       else if (k === 'photo') rec[k] = photo_(rec[k]);
       else if (k === 'linkedin') rec[k] = link_(rec[k]);
+      else if (k === 'birthday') rec[k] = birthday_(rec[k]);
       else rec[k] = text_(rec[k], k === 'body' || k === 'description' || k === 'notes' || k === 'bio' ? 6000 : 600);
     });
     if (!rec[key]) rec[key] = uid_(table.charAt(0));
@@ -1399,8 +1412,63 @@ function adminDigest() {
   ];
   if (flags.length) lines.push('Fellows who may need a call this week:<br>' + flags.map(function (f) { return '&middot; ' + esc_(f.name) + ': ' + esc_(f.reasons.join(', ')); }).join('<br>'));
   else lines.push('No one is flagged this week. Thank God.');
+  var soon = birthdayPeople_().map(function (p) { return { p: p, d: daysToBirthday_(p.birthday, today_()) }; }).filter(function (x) { return x.d <= 7; }).sort(function (a, b) { return a.d - b.d; });
+  if (soon.length) lines.push('Birthdays in the next 7 days:<br>' + soon.map(function (x) { return '&middot; ' + esc_(x.p.name) + ': ' + (x.d === 0 ? 'today' : x.d === 1 ? 'tomorrow' : birthdayLabel_(x.p.birthday)); }).join('<br>'));
   lines.push(button_('Open the admin portal', CONFIG.PORTAL_URL + '#/admin'));
   sendMail_(CONFIG.NOTIFY_EMAIL, '[TSF Portal] Weekly cohort check', 'Hello team,', lines);
+}
+
+/* ------------------------------------------------------------------ birthdays */
+
+// People who are still part of the fellowship and have given a birthday (fellows and admins).
+function birthdayPeople_() {
+  return readAll_('People').filter(function (p) { return p.birthday && ['active', 'paused', 'graduated'].indexOf(p.status) >= 0; });
+}
+
+// The "MM-DD" a birthday is marked on in the given year (29 February is marked on the 28th in a common year).
+function birthdayKey_(bd, year) {
+  if (bd === '02-29' && !(year % 4 === 0 && (year % 100 !== 0 || year % 400 === 0))) return '02-28';
+  return bd;
+}
+
+// Whole days from isoDate until the person's next birthday (0 = today).
+function daysToBirthday_(bd, isoDate) {
+  var y = +isoDate.slice(0, 4);
+  var t = Date.UTC(y, +isoDate.slice(5, 7) - 1, +isoDate.slice(8, 10));
+  for (var yy = y; yy <= y + 1; yy++) {
+    var k = birthdayKey_(bd, yy);
+    var diff = Math.round((Date.UTC(yy, +k.slice(0, 2) - 1, +k.slice(3, 5)) - t) / 86400000);
+    if (diff >= 0) return diff;
+  }
+  return 999;
+}
+
+function birthdayLabel_(bd) {
+  var m = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+  return +bd.slice(3, 5) + ' ' + m[+bd.slice(0, 2) - 1];
+}
+
+function birthdayLine_(p, when) {
+  var wa = String(p.whatsapp || p.phone || '').replace(/\D/g, '');
+  return '&middot; <b>' + esc_(p.name) + '</b> (' + esc_(when) + ')' + (wa ? ' &middot; <a href="https://wa.me/' + wa + '">Message on WhatsApp</a>' : '') + (p.email ? ' &middot; ' + esc_(p.email) : '');
+}
+
+// Runs every morning: tells the team whose birthday is today and whose is tomorrow, so they can wish them.
+function birthdayReminder() {
+  MEMO = {};
+  if (!remindersOn_()) return;
+  var iso = today_();
+  var people = birthdayPeople_();
+  var today = people.filter(function (p) { return daysToBirthday_(p.birthday, iso) === 0; });
+  var tomorrow = people.filter(function (p) { return daysToBirthday_(p.birthday, iso) === 1; });
+  if (!today.length && !tomorrow.length) return;
+  var lines = [];
+  if (today.length) lines.push('<b>Birthday today</b><br>' + today.map(function (p) { return birthdayLine_(p, 'today'); }).join('<br>'));
+  if (tomorrow.length) lines.push('<b>Birthday tomorrow</b><br>' + tomorrow.map(function (p) { return birthdayLine_(p, 'tomorrow'); }).join('<br>'));
+  lines.push('A short message or a call goes a long way. Let us make each of them feel known.');
+  lines.push(button_('Open the admin portal', CONFIG.PORTAL_URL + '#/admin'));
+  var subject = today.length ? 'Birthday today: ' + today.map(function (p) { return firstName_(p.name); }).join(', ') : 'Birthday tomorrow: ' + tomorrow.map(function (p) { return firstName_(p.name); }).join(', ');
+  sendMail_(CONFIG.NOTIFY_EMAIL, '[TSF Portal] ' + subject, 'Hello team,', lines);
 }
 
 function cohortFlags_(fellows) {
@@ -1422,12 +1490,13 @@ function cohortFlags_(fellows) {
 
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['sessionReminder', 'reflectionNudge', 'adminDigest'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['sessionReminder', 'reflectionNudge', 'adminDigest', 'birthdayReminder'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('sessionReminder').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(10).create();
   ScriptApp.newTrigger('reflectionNudge').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(10).create();
   ScriptApp.newTrigger('adminDigest').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
-  Logger.log('Reminders scheduled: Thursday session reminder, Saturday reflection nudge, Monday team digest.');
+  ScriptApp.newTrigger('birthdayReminder').timeBased().everyDays(1).atHour(6).create();
+  Logger.log('Reminders scheduled: Thursday session reminder, Saturday reflection nudge, Monday team digest, daily birthday reminder.');
 }
 
 /* ------------------------------------------------------------------ setup and seed data */

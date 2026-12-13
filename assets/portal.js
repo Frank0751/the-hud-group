@@ -1146,6 +1146,32 @@
     return { html: head('Concerns and prayer', 'A private line to your facilitators for concerns, complaints, questions, suggestions and prayer requests.') + '<div class="grid g-main"><div>' + form + '</div><div>' + hist + '</div></div>' };
   };
 
+  var MONTHS_FULL = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
+
+  // Month and day pickers for a birthday ("MM-DD"). Names bmonth and bday are folded into one value on save.
+  function birthdayPicker(idp, bd, dis) {
+    var m = bd ? +bd.slice(0, 2) : 0, d = bd ? +bd.slice(3, 5) : 0, i;
+    var mo = '<option value="">Month</option>', da = '<option value="">Day</option>';
+    for (i = 1; i <= 12; i++) mo += '<option value="' + (i < 10 ? '0' : '') + i + '"' + (m === i ? ' selected' : '') + '>' + MONTHS_FULL[i - 1] + '</option>';
+    for (i = 1; i <= 31; i++) da += '<option value="' + (i < 10 ? '0' : '') + i + '"' + (d === i ? ' selected' : '') + '>' + i + '</option>';
+    return '<div class="row2"><div class="field"><label for="' + idp + '-bm">Birthday</label><select class="input" id="' + idp + '-bm" name="bmonth"' + dis + '>' + mo + '</select></div>' +
+      '<div class="field"><label for="' + idp + '-bd">Day</label><select class="input" id="' + idp + '-bd" name="bday"' + dis + '>' + da + '</select></div></div>';
+  }
+
+  function birthdayText(bd) { return bd ? (+bd.slice(3, 5)) + ' ' + MONTHS_FULL[+bd.slice(0, 2) - 1] : ''; }
+
+  // Whole days from today until the next birthday (29 February is marked on the 28th in a common year).
+  function daysToBirthday(bd, todayIso) {
+    var y = +todayIso.slice(0, 4), t = Date.UTC(y, +todayIso.slice(5, 7) - 1, +todayIso.slice(8, 10));
+    for (var yy = y; yy <= y + 1; yy++) {
+      var leap = yy % 4 === 0 && (yy % 100 !== 0 || yy % 400 === 0);
+      var k = bd === '02-29' && !leap ? '02-28' : bd;
+      var diff = Math.round((Date.UTC(yy, +k.slice(0, 2) - 1, +k.slice(3, 5)) - t) / 86400000);
+      if (diff >= 0) return diff;
+    }
+    return 999;
+  }
+
   FELLOW_VIEWS.profile = function () {
     var d = F(), me = d.me, ro = !canEdit(), dis = ro ? ' disabled' : '';
     var place = [me.city, me.country].filter(String).join(', ');
@@ -1159,7 +1185,7 @@
     var card = '<section class="profile-card"><div class="profile-cover"></div><div class="profile-main">' +
       '<div class="profile-photo">' + av(me, 'xl') + (ro ? '' : '<label class="photo-btn" title="Change photo">' + icon('upload') + '<span class="sr">Change photo</span><input type="file" accept="image/*" data-photo-input hidden></label>') + '</div>' +
       '<div class="profile-id"><h1>' + esc(me.name) + '</h1>' + (headline ? '<div class="profile-headline">' + esc(headline) + '</div>' : '') +
-      '<div class="chips" style="margin-top:10px">' + (place ? '<span class="chip">' + icon('pin').replace('<svg', '<svg style="width:13px;height:13px"') + esc(place) + '</span>' : '') + '<span class="chip purple">' + esc(me.cohort || d.settings.cohortName || 'Shadrach Fellow') + '</span>' + '<span class="chip amber">' + (me.role === 'admin' ? 'Facilitator' : 'Fellow') + '</span></div></div>' +
+      '<div class="chips" style="margin-top:10px">' + (place ? '<span class="chip">' + icon('pin').replace('<svg', '<svg style="width:13px;height:13px"') + esc(place) + '</span>' : '') + '<span class="chip purple">' + esc(me.cohort || d.settings.cohortName || 'Shadrach Fellow') + '</span>' + '<span class="chip amber">' + (me.role === 'admin' ? 'Facilitator' : 'Fellow') + '</span>' + (me.birthday ? '<span class="chip">Birthday ' + esc(birthdayText(me.birthday)) + '</span>' : '') + '</div></div>' +
       (ro ? '' : '<div class="profile-actions"><a class="btn btn-ghost btn-sm" href="#profile-edit">' + icon('edit') + 'Edit profile</a>' + (me.photo ? '<button class="btn btn-ghost btn-sm" data-act="adjust-photo">' + icon('edit') + 'Adjust photo</button><button class="btn btn-ghost btn-sm" data-act="remove-photo">Remove photo</button>' : '') + '</div>') + '</div>' +
       '<div class="profile-body"><div><h3>About</h3><p class="profile-bio">' + (me.bio ? nl(me.bio) : '<span class="muted">' + (ro ? 'No bio yet.' : 'Add a short bio: where you serve, what you do and what God is doing in your life.') + '</span>') + '</p></div>' +
       '<div><h3>Contact</h3><ul class="contact-list">' + contact.map(function (c) { return '<li>' + icon(c[0]) + '<span class="small muted">' + c[1] + '</span>' + (c[3] ? '<a href="' + esc(c[3]) + '" target="_blank" rel="noopener">' + esc(c[2]) + '</a>' : '<span>' + esc(c[2]) + '</span>') + '</li>'; }).join('') + '</ul></div></div></section>';
@@ -1168,6 +1194,7 @@
       '<div class="row2"><div class="field"><label for="p-occ">What you do</label><input class="input" id="p-occ" name="occupation" value="' + esc(me.occupation || '') + '" placeholder="e.g. Nurse, student, software engineer"' + dis + '></div><div class="field"><label for="p-church">Church or fellowship</label><input class="input" id="p-church" name="church" value="' + esc(me.church || '') + '"' + dis + '></div></div>' +
       '<div class="row2"><div class="field"><label for="p-city">City</label><input class="input" id="p-city" name="city" value="' + esc(me.city || '') + '"' + dis + '></div><div class="field"><label for="p-country">Country</label><input class="input" id="p-country" name="country" value="' + esc(me.country || '') + '"' + dis + '></div></div>' +
       '<div class="row2"><div class="field"><label for="p-phone">Phone</label><input class="input" id="p-phone" name="phone" type="tel" value="' + esc(me.phone || '') + '"' + dis + '></div><div class="field"><label for="p-wa">WhatsApp</label><input class="input" id="p-wa" name="whatsapp" type="tel" value="' + esc(me.whatsapp || '') + '"' + dis + '></div></div>' +
+      birthdayPicker('p', me.birthday, dis) + '<div class="hint" style="margin:-8px 0 14px">Only you and the facilitators see this. We use it to wish you a happy birthday. No year needed.</div>' +
       '<div class="field"><label for="p-li">LinkedIn <span class="muted" style="font-weight:400">(optional)</span></label><input class="input" id="p-li" name="linkedin" type="url" value="' + esc(me.linkedin || '') + '" placeholder="https://www.linkedin.com/in/..."' + dis + '></div>' +
       '<div class="field"><label for="p-bio">Bio</label><textarea class="input" id="p-bio" name="bio" rows="5" maxlength="1500"' + dis + '>' + esc(me.bio || '') + '</textarea><div class="hint">Two or three sentences in your own words.</div></div>' +
       (ro ? '' : '<div class="form-actions"><button class="btn" type="submit">Save my profile</button></div>') + '</form></div>';
@@ -1202,9 +1229,15 @@
       (lh ? '<a class="todo" href="#/admin/attendance/' + esc(lh.id) + '"><span class="tick">' + (active.every(function (f) { return a.att[f.id + '|' + lh.id]; }) ? icon('check') : '') + '</span><span><span class="t">Attendance for week ' + esc(lh.week || '') + '</span><br><span class="s">' + esc(lh.title) + ' &middot; ' + esc(fmt(lh.date)) + '</span></span><span class="go">' + icon('chevron') + '</span></a>' : '') + '</div>';
     var nextCard = a.next ? '<div class="card"><div class="card-head"><h3>Next session</h3></div><a class="rowlink" href="#/admin/roadmap"><div class="date-pill now"><small>' + MONTHS[parse(a.next.date).getMonth()] + '</small><b>' + parse(a.next.date).getDate() + '</b></div><div class="grow"><div class="title">' + esc(a.next.title) + '</div><div class="meta">' + (a.next.week ? 'Week ' + a.next.week : '') + (a.next.passage ? ' &middot; ' + esc(a.next.passage) : '') + '</div></div></a></div>' : '';
     var roster = rosterTable(a, active);
+    var withBd = d.people.filter(function (p) { return p.birthday && p.status !== 'removed' && p.status !== 'dropped'; }).map(function (p) { return { p: p, n: daysToBirthday(p.birthday, a.today) }; }).sort(function (x, y) { return x.n - y.n; });
+    var soonBd = withBd.filter(function (x) { return x.n <= 45; }).slice(0, 8);
+    var missingBd = active.filter(function (f) { return !f.birthday; }).length;
+    var birthdays = '<div class="card"><div class="card-head"><h3>Birthdays</h3><span class="sub">' + (missingBd ? missingBd + ' not added yet' : 'All added') + '</span></div>' + (soonBd.length ? '<ul class="list">' + soonBd.map(function (x) {
+      return '<li><div class="date-pill' + (x.n === 0 ? ' now' : '') + '"><small>' + MONTHS[+x.p.birthday.slice(0, 2) - 1] + '</small><b>' + (+x.p.birthday.slice(3, 5)) + '</b></div><div class="grow"><div class="title">' + esc(x.p.name) + '</div><div class="meta">' + (x.n === 0 ? 'Today' : x.n === 1 ? 'Tomorrow' : 'In ' + x.n + ' days') + '</div></div></li>';
+    }).join('') + '</ul>' : '<p class="small muted" style="margin-top:6px">No birthdays in the next 45 days.</p>') + '</div>';
     return {
       html: head('Cohort overview', esc(st.cohortName || '') + ' &middot; ' + esc(fmt(a.today, true)), '<a class="btn btn-ghost btn-sm" href="' + esc(d.sheetUrl) + '" target="_blank" rel="noopener">' + icon('sheet') + 'Open the sheet</a>' + (lh ? '<a class="btn btn-sm" href="#/admin/attendance/' + esc(lh.id) + '">' + icon('check') + 'Take attendance</a>' : '')) +
-        kpis + '<div class="grid g-main" style="margin-top:16px"><div>' + attention + '</div><div class="stack">' + queue + nextCard + '</div></div>' +
+        kpis + '<div class="grid g-main" style="margin-top:16px"><div>' + attention + '</div><div class="stack">' + queue + nextCard + birthdays + '</div></div>' +
         '<div class="qhead" style="margin-top:28px"><h2>Fellows at a glance</h2><span class="muted">Select a fellow to see everything about them</span></div>' + roster
     };
   };
@@ -1247,6 +1280,7 @@
       '<div class="row3"><div class="field"><label for="pp-role">Role</label><select class="input" id="pp-role" name="role">' + opt([['fellow', 'Fellow'], ['admin', 'Admin']], p.role) + '</select></div><div class="field"><label for="pp-status">Status</label><select class="input" id="pp-status" name="status">' + opt([['active', 'Active'], ['paused', 'Paused'], ['dropped', 'Dropped off'], ['graduated', 'Graduated']], p.status) + '</select></div><div class="field"><label for="pp-cohort">Cohort</label><input class="input" id="pp-cohort" name="cohort" value="' + esc(p.cohort || '') + '"></div></div>' +
       '<div class="row2"><div class="field"><label for="pp-city">City</label><input class="input" id="pp-city" name="city" value="' + esc(p.city || '') + '"></div><div class="field"><label for="pp-country">Country</label><input class="input" id="pp-country" name="country" value="' + esc(p.country || '') + '"></div></div>' +
       '<div class="row2"><div class="field"><label for="pp-occ">What they do</label><input class="input" id="pp-occ" name="occupation" value="' + esc(p.occupation || '') + '"></div><div class="field"><label for="pp-church">Church or fellowship</label><input class="input" id="pp-church" name="church" value="' + esc(p.church || '') + '"></div></div>' +
+      birthdayPicker('pp', p.birthday, '') +
       '<div class="row2"><div class="field"><label for="pp-phone">Phone</label><input class="input" id="pp-phone" name="phone" value="' + esc(p.phone || '') + '"></div><div class="field"><label for="pp-wa">WhatsApp</label><input class="input" id="pp-wa" name="whatsapp" value="' + esc(p.whatsapp || '') + '"></div></div>' +
       '<div class="form-actions"><button class="btn" type="submit">Save</button>' + (p.id && p.id !== S.data.me.id ? '<button class="btn btn-danger" type="button" data-act="remove-person" data-id="' + esc(p.id) + '">' + icon('trash') + 'Remove access</button>' : '') + '</div></form>');
   }
@@ -1843,6 +1877,14 @@
     return o;
   }
 
+  // The birthday is picked as a month and a day (no year) and sent as "MM-DD", or "" to clear it.
+  function birthdayVals(o) {
+    var m = o.bmonth || '', d = o.bday || '';
+    delete o.bmonth; delete o.bday;
+    o.birthday = m || d ? m + '-' + d : '';
+    return o;
+  }
+
   FORM['request-code'] = function (form, btn) {
     var v = vals(form);
     var err = form.querySelector('#login-err');
@@ -1945,12 +1987,12 @@
     run(btn, api('submitConcern', v), 'Sent privately to the facilitators').then(function (r) { F().concerns.push(r.concern); bump(); render(); });
   };
   FORM.profile = function (form, btn) {
-    run(btn, api('saveProfile', vals(form)), 'Your details are saved').then(function (r) { S.data.me = r.me; bump(); render(); });
+    run(btn, api('saveProfile', birthdayVals(vals(form))), 'Your details are saved').then(function (r) { S.data.me = r.me; bump(); render(); });
   };
 
   // admin forms
   FORM.person = function (form, btn) {
-    var v = vals(form); v.id = form.getAttribute('data-id') || undefined;
+    var v = birthdayVals(vals(form)); v.id = form.getAttribute('data-id') || undefined;
     run(btn, api('adminSave', { table: 'People', record: v }), 'Saved').then(function (r) { upsert(S.data.people, r.record); bump(); closeModal(); render(); });
   };
   FORM.bulk = function (form, btn) {

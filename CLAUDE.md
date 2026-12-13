@@ -436,8 +436,11 @@ features inline so the application form never depends on a second file.
   the app through `settings`, so change them there only. Table columns are defined once in `SCHEMA`.
 - **Sheet views:** "Attendance Grid" and "DBS Action Points" are rebuilt automatically and mirror the team's old
   sheets. Never edit them by hand.
+- **Birthdays:** each person picks a month and day (no year) on their profile; admins can set it for anyone. Stored as
+  `MM-DD` in People.birthday. The admin overview has a Birthdays card (next 45 days), the Monday digest lists the week,
+  and a daily 6 AM `birthdayReminder` emails engage@ on the day and the day before, with a WhatsApp link.
 - **Reminders** (after running `setupTriggers`): Thursday session reminder, Saturday reflection nudge, Monday team
-  digest. Turn them off with the `remindersOn` setting.
+  digest, daily birthday reminder. Turn them off with the `remindersOn` setting.
 - **Starter roadmap:** 2027 sessions carried over from the 2025/2026 roadmap, with four weeks of Making Ends Meet
   (Compass) after MLM and before the Discovery Bible Community review. Admins add, edit and delete sessions and use
   Move sessions to shift a stretch of the year. Sessions after the programme year still count in Q4.

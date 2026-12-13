@@ -26,7 +26,11 @@ Setup takes about ten minutes, once.
 4. Choose **setupTriggers** and click **Run**. This schedules the reminder emails:
    - **Thursday 10:00**: each active fellow is reminded about Friday's session and its passage.
    - **Saturday 10:00**: fellows who have not written their reflection for Friday's session get a gentle nudge.
-   - **Monday 08:00**: engage@ gets a cohort health check (who needs a call, what is waiting for review).
+   - **Monday 08:00**: engage@ gets a cohort health check (who needs a call, what is waiting for review),
+     including birthdays in the coming week.
+   - **Every day 06:00**: engage@ is told whose birthday is today and whose is tomorrow, with a WhatsApp link.
+     Nothing is sent on days with no birthday. Birthdays are month and day only; fellows add their own on
+     their profile and admins can set them under Fellows. Turn all reminders off with the `remindersOn` setting.
 
 `setup` refuses to run under any account other than engage@, and running it again never duplicates anything.
 
