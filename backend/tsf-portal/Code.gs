@@ -71,6 +71,32 @@ var EVAL_CRITERIA = [
   { k: 'growth', l: 'Character and spiritual growth' }
 ];
 
+// The Associate role: a team member who serves beside the facilitators. Admins assign duties, read debriefs and assess.
+var ASSOC_QUESTIONS = [
+  { k: 'highlights', q: 'What went well this quarter in your work with the fellows?' },
+  { k: 'challenges', q: 'What was hard, and what did you learn from it?' },
+  { k: 'fellows', q: 'Which fellows have you walked closely with, and how are they doing?' },
+  { k: 'support', q: 'What support or training would help you serve better?' },
+  { k: 'next', q: 'What will you focus on next quarter?' }
+];
+var ASSOC_RATINGS = [
+  { k: 'preparation', l: 'Preparing for sessions' },
+  { k: 'followup', l: 'Following up with fellows' },
+  { k: 'prayer', l: 'Praying for the cohort' },
+  { k: 'reporting', l: 'Reporting on time' },
+  { k: 'teamwork', l: 'Working with the team' }
+];
+var ASSOC_CRITERIA = [
+  { k: 'reliability', l: 'Reliability and timeliness' },
+  { k: 'care', l: 'Care and follow-up of fellows' },
+  { k: 'communication', l: 'Communication with the team' },
+  { k: 'facilitation', l: 'Facilitation and preparation' },
+  { k: 'character', l: 'Character and spiritual example' }
+];
+var DUTY_KINDS = ['followup', 'preparation', 'report', 'prayer', 'training', 'other'];
+var DUTY_STATUS = ['todo', 'doing', 'done', 'returned', 'approved'];
+var CHECKIN_KINDS = ['call', 'message', 'visit', 'prayer', 'other'];
+
 var DISCIPLE_STAGES = ['praying', 'invited', 'meeting', 'studying', 'obeying', 'sharing', 'multiplying'];
 var MEETING_KINDS = ['met', 'call', 'bible', 'prayer', 'gospel', 'other'];
 var PRAYER_CATEGORIES = ['family', 'friends', 'disciples', 'church', 'work', 'leaders', 'nations', 'unreached', 'other'];
@@ -104,7 +130,11 @@ var SCHEMA = {
   Goals: { key: 'id', cols: ['id', 'personId', 'title', 'area', 'target', 'measure', 'steps', 'status', 'progress', 'updates', 'createdAt', 'updatedAt'], types: { progress: 'n', updates: 'j' } },
   Shares: { key: 'token', cols: ['token', 'personId', 'quarter', 'createdBy', 'createdAt', 'expiresAt', 'revoked'], types: { revoked: 'b' } },
   Auth: { key: 'tokenHash', cols: ['tokenHash', 'personId', 'createdAt', 'expiresAt'] },
-  Log: { key: 'at', cols: ['at', 'actor', 'action', 'detail'] }
+  Log: { key: 'at', cols: ['at', 'actor', 'action', 'detail'] },
+  Debriefs: { key: 'id', cols: ['id', 'personId', 'sessionId', 'rating', 'wentWell', 'improve', 'observations', 'followUps', 'concern', 'feedback', 'feedbackBy', 'createdAt', 'updatedAt'], types: { rating: 'n' } },
+  Duties: { key: 'id', cols: ['id', 'personId', 'title', 'description', 'kind', 'due', 'status', 'note', 'feedback', 'reviewedBy', 'assignedBy', 'createdAt', 'updatedAt', 'completedAt', 'lastReminded'] },
+  Checkins: { key: 'id', cols: ['id', 'personId', 'fellowId', 'kind', 'date', 'note', 'status', 'due', 'createdAt', 'updatedAt', 'lastReminded'] },
+  AssocReports: { key: 'id', cols: ['id', 'personId', 'quarter', 'answers', 'status', 'submittedAt', 'evaluation', 'evaluatedBy', 'evaluatedAt', 'updatedAt'], types: { answers: 'j', evaluation: 'j' } }
 };
 
 // What admins may create or edit through adminSave, and which fields.
@@ -114,6 +144,7 @@ var ADMIN_EDITABLE = {
   Tasks: ['id', 'kind', 'title', 'description', 'quarter', 'due', 'resourceId', 'required', 'order'],
   Resources: ['id', 'title', 'author', 'kind', 'link', 'description', 'quarter', 'order', 'gift'],
   Announcements: ['id', 'title', 'body', 'pinned'],
+  Duties: ['id', 'personId', 'title', 'description', 'kind', 'due', 'status'],
   Settings: ['key', 'value']
 };
 
@@ -304,18 +335,21 @@ function json_(o) {
 
 var PUBLIC_ACTIONS = { ping: 1, requestCode: 1, verifyCode: 1, sharedReport: 1 };
 var FELLOW_ACTIONS = { saveReflection: 1, saveBible: 1, saveMentee: 1, deleteMentee: 1, saveHi5: 1, prayHi5: 1, saveProgress: 1, saveReport: 1, submitConcern: 1, saveProfile: 1, saveFormation: 1, prayCalendar: 1, savePrayer: 1, deletePrayer: 1, saveGoal: 1, deleteGoal: 1, goalUpdate: 1, hi5Update: 1 };
-var ADMIN_ACTIONS = { markAttendance: 1, adminSave: 1, adminDelete: 1, bulkAddPeople: 1, sendWelcome: 1, feedbackReflection: 1, reviewProgress: 1, evaluateReport: 1, respondConcern: 1, refreshViews: 1, shiftSessions: 1 };
+var ADMIN_ACTIONS = { feedbackDebrief: 1, reviewDuty: 1, evaluateAssocReport: 1, markAttendance: 1, adminSave: 1, adminDelete: 1, bulkAddPeople: 1, sendWelcome: 1, feedbackReflection: 1, reviewProgress: 1, evaluateReport: 1, respondConcern: 1, refreshViews: 1, shiftSessions: 1 };
+var ASSOC_ACTIONS = { saveDebrief: 1, saveDuty: 1, saveCheckin: 1, deleteCheckin: 1, saveAssocReport: 1, submitConcern: 1, saveProfile: 1 };
 var SHARED_ACTIONS = { bootstrap: 1, signOut: 1, getFile: 1, reportData: 1, reportPdf: 1, shareReport: 1, revokeShare: 1 };
 
 function route_(b) {
   var action = String(b.action || '');
   if (PUBLIC_ACTIONS[action]) return ACTIONS[action](b, null);
-  if (!FELLOW_ACTIONS[action] && !ADMIN_ACTIONS[action] && !SHARED_ACTIONS[action]) fail_('Unknown request.');
+  if (!FELLOW_ACTIONS[action] && !ASSOC_ACTIONS[action] && !ADMIN_ACTIONS[action] && !SHARED_ACTIONS[action]) fail_('Unknown request.');
   var me = authed_(b.token);
   if (!me) return { ok: false, error: 'Your session has ended. Please sign in again.', signedOut: true };
-  if (FELLOW_ACTIONS[action] && me.role !== 'fellow') fail_('Only fellows can do this.');
+  if (ASSOC_ACTIONS[action] && me.role === 'associate') { /* allowed */ }
+  else if (FELLOW_ACTIONS[action] && me.role !== 'fellow') fail_('Only fellows can do this.');
+  else if (ASSOC_ACTIONS[action] && !FELLOW_ACTIONS[action] && me.role !== 'associate') fail_('Only associates can do this.');
   if (ADMIN_ACTIONS[action] && me.role !== 'admin') fail_('Only admins can do this.');
-  var needsLock = FELLOW_ACTIONS[action] || ADMIN_ACTIONS[action] || action === 'shareReport' || action === 'revokeShare';
+  var needsLock = FELLOW_ACTIONS[action] || ASSOC_ACTIONS[action] || ADMIN_ACTIONS[action] || action === 'shareReport' || action === 'revokeShare';
   if (!needsLock) return ACTIONS[action](b, me);
   var lock = LockService.getScriptLock();
   lock.waitLock(25000);
@@ -419,6 +453,10 @@ function publicSettings_() {
   o.reportQuestions = REPORT_QUESTIONS;
   o.selfRatings = SELF_RATINGS;
   o.evalCriteria = EVAL_CRITERIA;
+  o.assocQuestions = ASSOC_QUESTIONS;
+  o.assocRatings = ASSOC_RATINGS;
+  o.assocCriteria = ASSOC_CRITERIA;
+  o.dutyKinds = DUTY_KINDS;
   o.attendanceLabels = ATTENDANCE_LABEL;
   return o;
 }
@@ -527,7 +565,38 @@ function adminBundle_(person) {
     reports: stripAll_(readAll_('Reports')),
     concerns: concerns,
     shares: stripAll_(readAll_('Shares').filter(function (s) { return !s.revoked && s.expiresAt > now_(); })),
+    debriefs: stripAll_(readAll_('Debriefs')),
+    duties: stripAll_(readAll_('Duties')),
+    checkins: stripAll_(readAll_('Checkins')),
+    assocReports: stripAll_(readAll_('AssocReports')),
     sheetUrl: ss_().getUrl()
+  };
+}
+
+// What an associate sees: their own work, the roadmap, resources and announcements, and the fellows to care for.
+// Fellows' private notes, concerns, reflections and evaluations are never included.
+function associateBundle_(person) {
+  var id = person.id;
+  var mine = function (t) { return stripAll_(where_(t, 'personId', id)); };
+  var fellows = readAll_('People').filter(function (p) { return p.role === 'fellow' && p.status === 'active'; });
+  var flagged = {};
+  cohortFlags_(fellows).forEach(function (f) { flagged[f.name] = f.reasons; });
+  var ownerHash = sha_(id + salt_());
+  var concerns = stripAll_(readAll_('Concerns').filter(function (c) { return c.personId === id || c.ownerHash === ownerHash; }))
+    .map(function (c) { delete c.ownerHash; return c; });
+  var reports = mine('AssocReports').map(function (r) { if (!(r.evaluation && r.evaluation.released)) r.evaluation = null; return r; });
+  return {
+    me: publicPerson_(person),
+    settings: publicSettings_(),
+    sessions: stripAll_(readAll_('Sessions')),
+    resources: stripAll_(readAll_('Resources')),
+    announcements: stripAll_(readAll_('Announcements')),
+    fellows: fellows.map(function (f) { return { id: f.id, name: f.name, photo: f.photo || '', city: f.city || '', country: f.country || '', whatsapp: f.whatsapp || '', flags: flagged[f.name] || [] }; }),
+    debriefs: mine('Debriefs'),
+    duties: mine('Duties'),
+    checkins: mine('Checkins'),
+    assocReports: reports,
+    concerns: concerns
   };
 }
 
@@ -542,7 +611,7 @@ ACTIONS.bootstrap = function (b, me) {
     bundle.reports = stripAll_(where_('Reports', 'personId', fellow.id));
     return { ok: true, data: bundle };
   }
-  return { ok: true, data: me.role === 'admin' ? adminBundle_(me) : fellowBundle_(me) };
+  return { ok: true, data: me.role === 'admin' ? adminBundle_(me) : me.role === 'associate' ? associateBundle_(me) : fellowBundle_(me) };
 };
 
 /* ------------------------------------------------------------------ fellow actions */
@@ -1136,7 +1205,7 @@ ACTIONS.adminSave = function (b, me) {
     if (!rec.name) fail_('Please enter a name.');
     var clash = readAll_('People').filter(function (p) { return p.email === rec.email && p.id !== rec.id && p.status !== 'removed'; })[0];
     if (clash) fail_('Someone with that email is already on the roster.');
-    rec.role = oneOf_(rec.role, ['fellow', 'admin'], 'fellow');
+    rec.role = oneOf_(rec.role, ['fellow', 'admin', 'associate'], 'fellow');
     rec.status = oneOf_(rec.status, ['active', 'paused', 'dropped', 'graduated'], 'active');
     if (!find_('People', rec.id)) rec.createdAt = now_();
     rec.updatedAt = now_();
@@ -1144,11 +1213,30 @@ ACTIONS.adminSave = function (b, me) {
   }
   if (table === 'Sessions' && rec.date && !isDate_(rec.date)) fail_('Please use a date like 2027-01-08.');
   if (table === 'Tasks' && rec.due && !isDate_(rec.due)) fail_('Please use a date like 2027-01-08.');
+  var isNewDuty = false;
+  if (table === 'Duties') {
+    var person0 = find_('People', rec.personId);
+    if (!person0 || person0.role !== 'associate') fail_('Duties can only be given to an associate.');
+    if (!rec.title) fail_('Please give the duty a title.');
+    if (rec.due && !isDate_(rec.due)) fail_('Please use a date like 2027-01-08.');
+    rec.kind = oneOf_(rec.kind, DUTY_KINDS, 'other');
+    var before0 = find_('Duties', rec.id);
+    isNewDuty = !before0;
+    if (before0) { Object.keys(before0).forEach(function (k) { if (!(k in rec)) rec[k] = before0[k]; }); }
+    rec.status = oneOf_(rec.status, DUTY_STATUS, before0 ? before0.status : 'todo');
+    if (isNewDuty) { rec.createdAt = now_(); rec.assignedBy = me.name; }
+    rec.updatedAt = now_();
+  }
   if (table === 'Announcements') { rec.by = me.name; if (!find_('Announcements', rec.id)) rec.createdAt = now_(); }
   var saved = save_(table, rec);
   if (table === 'Settings') delete MEMO._settings;
   log_(me.email, 'save ' + table, saved[key]);
   if (table === 'Sessions' || table === 'People') tryViews_();
+  if (table === 'Duties' && isNewDuty) {
+    var assoc = find_('People', saved.personId);
+    if (assoc) sendMail_(assoc.email, 'A new duty for you: ' + saved.title, 'Hello ' + firstName_(assoc.name) + ',',
+      [esc_(me.name) + ' has given you a new duty: <b>' + esc_(saved.title) + '</b>.' + (saved.due ? ' It is due on <b>' + esc_(saved.due) + '</b>.' : ''), saved.description ? '<blockquote style="border-left:3px solid #fc9018;margin:12px 0;padding:4px 12px">' + para_(saved.description) + '</blockquote>' : '', button_('Open my duties', CONFIG.PORTAL_URL + '#/duties')]);
+  }
   var out = strip_(saved);
   if (table === 'People') out = publicPerson_(saved);
   return { ok: true, record: out };
@@ -1156,7 +1244,7 @@ ACTIONS.adminSave = function (b, me) {
 
 ACTIONS.adminDelete = function (b, me) {
   var table = String(b.table || '');
-  if (['People', 'Sessions', 'Tasks', 'Resources', 'Announcements'].indexOf(table) < 0) fail_('That cannot be deleted here.');
+  if (['People', 'Sessions', 'Tasks', 'Resources', 'Announcements', 'Duties'].indexOf(table) < 0) fail_('That cannot be deleted here.');
   var id = String(b.id || '');
   if (table === 'People') {
     if (id === me.id) fail_('You cannot remove yourself.');
@@ -1177,7 +1265,7 @@ ACTIONS.bulkAddPeople = function (b, me) {
     var email = email_(r.email), name = text_(r.name, 120);
     if (!name || !isEmail_(email)) { skipped.push((name || email || '?') + ': missing name or email'); return; }
     if (readAll_('People').some(function (p) { return p.email === email && p.status !== 'removed'; })) { skipped.push(name + ': already on the roster'); return; }
-    var saved = save_('People', { id: uid_('P'), email: email, name: name, role: oneOf_(r.role, ['fellow', 'admin'], 'fellow'), status: 'active', country: text_(r.country, 80), city: text_(r.city, 80), phone: text_(r.phone, 40), whatsapp: text_(r.whatsapp, 40), cohort: text_(r.cohort, 60) || settings_().cohortName || '', createdAt: now_(), updatedAt: now_() });
+    var saved = save_('People', { id: uid_('P'), email: email, name: name, role: oneOf_(r.role, ['fellow', 'admin', 'associate'], 'fellow'), status: 'active', country: text_(r.country, 80), city: text_(r.city, 80), phone: text_(r.phone, 40), whatsapp: text_(r.whatsapp, 40), cohort: text_(r.cohort, 60) || settings_().cohortName || '', createdAt: now_(), updatedAt: now_() });
     added.push(publicPerson_(saved));
   });
   log_(me.email, 'bulkAddPeople', added.length + ' added');
@@ -1195,6 +1283,8 @@ ACTIONS.sendWelcome = function (b, me) {
       'Welcome, ' + firstName_(p.name) + '!',
       [p.role === 'admin'
         ? 'You have admin access to The Shadrach Fellowship portal, where the whole cohort is managed in one place.'
+        : p.role === 'associate'
+        ? 'You have been added to The Shadrach Fellowship portal as an Associate. There you will write a short debrief after each session, follow your duties, log your check-ins with fellows, share concerns with the team and complete your quarterly review.'
         : 'Your personal portal for The Shadrach Fellowship is ready. It holds your journey for the year: weekly sessions and reflections, Bible in One Year, your three disciples and Hi 5 group, assignments, assessments and quarterly reports.',
        'Sign in with this email address (' + esc_(p.email) + '). We will send you a one-time code each time, so there is no password to remember.',
        button_('Open my portal', CONFIG.PORTAL_URL)]);
@@ -1355,6 +1445,175 @@ function notifyTeam_(subject, message, route) {
   } catch (e) { log_('', 'notify error', String(e)); }
 }
 
+/* ------------------------------------------------------------------ associates */
+
+ACTIONS.saveDebrief = function (b, me) {
+  var s = sessionOrFail_(b.sessionId);
+  var id = me.id + '-' + s.id;
+  var existing = find_('Debriefs', id);
+  var rating = Number(b.rating);
+  var rec = {
+    id: id, personId: me.id, sessionId: s.id, rating: rating >= 1 && rating <= 5 ? rating : '',
+    wentWell: text_(b.wentWell, 3000), improve: text_(b.improve, 3000), observations: text_(b.observations, 3000),
+    followUps: text_(b.followUps, 1500), concern: text_(b.concern, 3000), updatedAt: now_()
+  };
+  if (!rec.wentWell && !rec.improve && !rec.observations && !rec.concern) fail_('Please write at least one thing: what went well, what to improve, an observation or a concern.');
+  if (!existing) rec.createdAt = now_();
+  var saved = save_('Debriefs', rec);
+  // A concern in a debrief goes straight to the team inbox, like a concern written on the concerns page.
+  if (rec.concern && (!existing || existing.concern !== rec.concern)) {
+    ACTIONS.submitConcern({ category: 'concern', subject: 'From the debrief of ' + s.title, message: rec.concern, anonymous: false }, me);
+  }
+  if (!existing) notifyTeam_('Session debrief from ' + me.name, 'Debrief for "' + s.title + '"' + (rec.rating ? ' (' + rec.rating + ' of 5)' : '') + '.\n\n' + (rec.wentWell ? 'Went well: ' + rec.wentWell + '\n' : '') + (rec.improve ? 'To improve: ' + rec.improve + '\n' : '') + (rec.followUps ? 'Follow up with: ' + rec.followUps : ''), 'admin/associates');
+  return { ok: true, debrief: strip_(saved) };
+};
+
+// An associate updates the progress of a duty that was given to them. Admins approve or return it.
+ACTIONS.saveDuty = function (b, me) {
+  var d = find_('Duties', String(b.id || ''));
+  if (!d || d.personId !== me.id) fail_('That duty could not be found.');
+  if (d.status === 'approved') fail_('This duty has been approved and is closed.');
+  var status = oneOf_(b.status, ['todo', 'doing', 'done'], d.status);
+  var rec = { id: d.id, status: status, note: text_(b.note, 2000), updatedAt: now_() };
+  if (status === 'done' && d.status !== 'done') rec.completedAt = now_();
+  if (status !== 'done') rec.completedAt = '';
+  var saved = save_('Duties', rec);
+  if (status === 'done' && d.status !== 'done') notifyTeam_(me.name + ' finished a duty', '"' + d.title + '" is marked done and waiting for your review.' + (rec.note ? '\n\n' + rec.note : ''), 'admin/associates');
+  return { ok: true, duty: strip_(saved) };
+};
+
+ACTIONS.reviewDuty = function (b, me) {
+  var d = find_('Duties', String(b.id || ''));
+  if (!d) fail_('That duty could not be found.');
+  var status = oneOf_(b.status, ['approved', 'returned', 'todo', 'doing', 'done'], d.status);
+  var saved = save_('Duties', { id: d.id, status: status, feedback: text_(b.feedback, 2000), reviewedBy: me.name, updatedAt: now_() });
+  var p = find_('People', d.personId);
+  if (p && (status === 'approved' || status === 'returned')) {
+    sendMail_(p.email, status === 'approved' ? 'Duty approved: ' + d.title : 'Please take another look: ' + d.title, 'Hello ' + firstName_(p.name) + ',',
+      [status === 'approved' ? 'Your work on <b>' + esc_(d.title) + '</b> has been approved. Thank you.' : esc_(me.name) + ' has asked you to take another look at <b>' + esc_(d.title) + '</b>.',
+       text_(b.feedback) ? '<blockquote style="border-left:3px solid #fc9018;margin:12px 0;padding:4px 12px">' + para_(b.feedback) + '</blockquote>' : '', button_('Open my duties', CONFIG.PORTAL_URL + '#/duties')]);
+  }
+  return { ok: true, duty: strip_(saved) };
+};
+
+// Admins reply to a debrief. The associate gets an email.
+ACTIONS.feedbackDebrief = function (b, me) {
+  var r = find_('Debriefs', String(b.id || ''));
+  if (!r) fail_('That debrief could not be found.');
+  var saved = save_('Debriefs', { id: r.id, feedback: text_(b.feedback, 2000), feedbackBy: me.name });
+  if (text_(b.feedback)) {
+    var p = find_('People', r.personId), s = find_('Sessions', r.sessionId);
+    if (p) sendMail_(p.email, 'A note on your debrief', 'Hello ' + firstName_(p.name) + ',',
+      [esc_(me.name) + ' replied to your debrief of ' + esc_(s ? s.title : 'a session') + ':', '<blockquote style="border-left:3px solid #fc9018;margin:12px 0;padding:4px 12px">' + para_(b.feedback) + '</blockquote>', button_('Open my portal', CONFIG.PORTAL_URL + '#/debrief/' + r.sessionId)]);
+  }
+  return { ok: true, debrief: strip_(saved) };
+};
+
+// A check-in is a care touch with one fellow: a call, message, visit or prayer. "due" sets a follow-up reminder.
+ACTIONS.saveCheckin = function (b, me) {
+  var fellow = find_('People', String(b.fellowId || ''));
+  if (!fellow || fellow.role !== 'fellow') fail_('Please choose a fellow.');
+  var date = text_(b.date, 10) || today_();
+  if (!isDate_(date)) fail_('Please use a date like 2027-01-08.');
+  var due = text_(b.due, 10);
+  if (due && !isDate_(due)) fail_('Please use a date like 2027-01-08.');
+  var id = text_(b.id, 40);
+  var existing = id ? find_('Checkins', id) : null;
+  if (existing && existing.personId !== me.id) fail_('That check-in could not be found.');
+  var rec = { id: existing ? existing.id : uid_('K'), personId: me.id, fellowId: fellow.id, kind: oneOf_(b.kind, CHECKIN_KINDS, 'message'), date: date, note: text_(b.note, 3000), due: due, status: oneOf_(b.status, ['open', 'done'], due ? 'open' : 'done'), updatedAt: now_() };
+  if (!existing) rec.createdAt = now_();
+  if (rec.status === 'done') rec.due = due;
+  return { ok: true, checkin: strip_(save_('Checkins', rec)) };
+};
+
+ACTIONS.deleteCheckin = function (b, me) {
+  var c = find_('Checkins', String(b.id || ''));
+  if (!c || c.personId !== me.id) fail_('That check-in could not be found.');
+  remove_('Checkins', c.id);
+  return { ok: true };
+};
+
+// The associate's own quarterly review. Admins assess it and release the result.
+ACTIONS.saveAssocReport = function (b, me) {
+  var quarter = oneOf_(b.quarter, ['Q1', 'Q2', 'Q3', 'Q4'], '');
+  if (!quarter) fail_('Please choose a quarter.');
+  var id = me.id + '-' + quarter;
+  var existing = find_('AssocReports', id);
+  if (existing && existing.evaluation && existing.evaluation.released) fail_('This review has been assessed and is now locked.');
+  var answers = {};
+  ASSOC_QUESTIONS.forEach(function (q) { answers[q.k] = text_(b.answers && b.answers[q.k], 4000); });
+  answers.ratings = {};
+  ASSOC_RATINGS.forEach(function (r) { var v = Number(b.answers && b.answers.ratings && b.answers.ratings[r.k]); answers.ratings[r.k] = v >= 1 && v <= 5 ? v : null; });
+  var submit = !!b.submit;
+  if (submit) {
+    var missing = ASSOC_QUESTIONS.filter(function (q) { return !answers[q.k]; });
+    if (missing.length) fail_('Please answer every question before you submit.');
+  }
+  var rec = { id: id, personId: me.id, quarter: quarter, answers: answers, status: submit ? 'submitted' : (existing && existing.status === 'submitted' ? 'submitted' : 'draft'), updatedAt: now_() };
+  if (submit && (!existing || existing.status !== 'submitted')) rec.submittedAt = now_();
+  var saved = save_('AssocReports', rec);
+  if (submit && (!existing || existing.status !== 'submitted')) notifyTeam_(me.name + ' submitted a ' + quarter + ' review', 'The ' + quarter + ' associate review from ' + me.name + ' is ready for your assessment.', 'admin/associates');
+  var out = strip_(saved);
+  if (!(out.evaluation && out.evaluation.released)) out.evaluation = null;
+  return { ok: true, report: out };
+};
+
+ACTIONS.evaluateAssocReport = function (b, me) {
+  var quarter = oneOf_(b.quarter, ['Q1', 'Q2', 'Q3', 'Q4'], '');
+  var person = find_('People', String(b.personId || ''));
+  if (!quarter || !person || person.role !== 'associate') fail_('Please choose an associate and a quarter.');
+  var id = person.id + '-' + quarter;
+  var existing = find_('AssocReports', id);
+  var e = b.evaluation || {};
+  var ev = { ratings: {}, strengths: text_(e.strengths, 3000), growth: text_(e.growth, 3000), comment: text_(e.comment, 3000), released: !!e.released, by: me.name, at: now_() };
+  ASSOC_CRITERIA.forEach(function (c) { var v = Number(e.ratings && e.ratings[c.k]); ev.ratings[c.k] = v >= 1 && v <= 5 ? v : null; });
+  var wasReleased = existing && existing.evaluation && existing.evaluation.released;
+  var saved = save_('AssocReports', { id: id, personId: person.id, quarter: quarter, status: existing ? existing.status : 'not-submitted', answers: existing ? existing.answers : null, evaluation: ev, evaluatedBy: me.name, evaluatedAt: now_(), updatedAt: now_() });
+  if (ev.released && !wasReleased) {
+    sendMail_(person.email, 'Your ' + quarter + ' review is ready', 'Hello ' + firstName_(person.name) + ',',
+      ['Your ' + quarter + ' assessment is ready. You can read it in your portal.', button_('Read my review', CONFIG.PORTAL_URL + '#/review/' + quarter)]);
+  }
+  return { ok: true, report: strip_(saved) };
+};
+
+function activeAssociates_() { return readAll_('People').filter(function (p) { return p.role === 'associate' && p.status === 'active'; }); }
+
+// Runs every morning. Keeps associates on track: duties due, overdue duties, check-in follow-ups and the debrief
+// for the last session. One email per person, and an overdue item is repeated only every third day.
+function associateReminder() {
+  MEMO = {};
+  if (!remindersOn_()) return;
+  var today = today_(), tomorrow = addDays_(today, 1);
+  var sessions = readAll_('Sessions').filter(function (x) { return x.kind !== 'break'; });
+  var lastHeld = sessions.filter(function (x) { return x.date < today; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; })[0];
+  var sent = 0;
+  activeAssociates_().forEach(function (p) {
+    var lines = [];
+    where_('Duties', 'personId', p.id).forEach(function (d) {
+      if (!d.due || d.status === 'done' || d.status === 'approved') return;
+      var late = Math.round((new Date(today + 'T12:00:00Z') - new Date(d.due + 'T12:00:00Z')) / 86400000);
+      if (d.due === tomorrow) lines.push('Due tomorrow: <b>' + esc_(d.title) + '</b>');
+      else if (d.due === today) lines.push('Due today: <b>' + esc_(d.title) + '</b>');
+      else if (late > 0 && late % 3 === 1) lines.push('Overdue by ' + late + (late === 1 ? ' day' : ' days') + ': <b>' + esc_(d.title) + '</b>');
+      else if (d.status === 'returned' && d.updatedAt && d.updatedAt.slice(0, 10) === addDays_(today, -1)) lines.push('Sent back for another look: <b>' + esc_(d.title) + '</b>');
+    });
+    where_('Checkins', 'personId', p.id).forEach(function (c) {
+      if (c.status !== 'open' || !c.due || c.due > today) return;
+      var f = find_('People', c.fellowId);
+      if (c.due === today || (Math.round((new Date(today + 'T12:00:00Z') - new Date(c.due + 'T12:00:00Z')) / 86400000)) % 3 === 0) lines.push('Follow up with <b>' + esc_(f ? f.name : 'a fellow') + '</b> (planned for ' + esc_(c.due) + ')');
+    });
+    if (lastHeld && lastHeld.date >= addDays_(today, -4) && !find_('Debriefs', p.id + '-' + lastHeld.id)) {
+      var gap = Math.round((new Date(today + 'T12:00:00Z') - new Date(lastHeld.date + 'T12:00:00Z')) / 86400000);
+      if (gap === 1 || gap === 3) lines.push('Your debrief for <b>' + esc_(lastHeld.title) + '</b> is waiting. It takes five minutes while it is fresh.');
+    }
+    if (!lines.length) return;
+    sendMail_(p.email, 'Your reminders from the Shadrach Fellowship', 'Hello ' + firstName_(p.name) + ',',
+      ['A few things need you:', lines.map(function (l) { return '&middot; ' + l; }).join('<br>'), button_('Open my portal', CONFIG.PORTAL_URL)]);
+    sent++;
+  });
+  return sent;
+}
+
 /* ------------------------------------------------------------------ reminders (time triggers) */
 
 function remindersOn_() { return String(settings_().remindersOn || 'yes') !== 'no'; }
@@ -1375,7 +1634,7 @@ function sessionReminder() {
   var s = readAll_('Sessions').filter(function (x) { return x.date === tomorrow && x.kind !== 'break'; })[0];
   if (!s) return;
   var set = settings_();
-  activeFellows_().forEach(function (p) {
+  activeFellows_().concat(activeAssociates_()).forEach(function (p) {
     sendMail_(p.email, 'Tomorrow: ' + s.title, 'Hello ' + firstName_(p.name) + ',',
       ['Our next session is tomorrow' + (set.sessionTime ? ' (' + esc_(set.sessionTime) + ')' : '') + ': <b>' + esc_(s.title) + '</b>.',
        s.passage ? 'Discovery Bible Study passage: <b>' + esc_(s.passage) + '</b>. Read it before we meet.' : '',
@@ -1412,6 +1671,24 @@ function adminDigest() {
   ];
   if (flags.length) lines.push('Fellows who may need a call this week:<br>' + flags.map(function (f) { return '&middot; ' + esc_(f.name) + ': ' + esc_(f.reasons.join(', ')); }).join('<br>'));
   else lines.push('No one is flagged this week. Thank God.');
+  var assocs = activeAssociates_();
+  if (assocs.length) {
+    var today0 = today_(), parts = [];
+    assocs.forEach(function (a) {
+      var overdue = where_('Duties', 'personId', a.id).filter(function (d) { return d.due && d.due < today0 && d.status !== 'done' && d.status !== 'approved'; }).length;
+      var toReview = where_('Duties', 'personId', a.id).filter(function (d) { return d.status === 'done'; }).length;
+      var held = readAll_('Sessions').filter(function (x) { return x.date < today0 && x.kind !== 'break' && x.kind !== 'induction'; }).sort(function (x, y) { return x.date < y.date ? 1 : -1; })[0];
+      var noDebrief = held && !find_('Debriefs', a.id + '-' + held.id);
+      var open = where_('Checkins', 'personId', a.id).filter(function (c) { return c.status === 'open'; }).length;
+      var bits = [];
+      if (overdue) bits.push(overdue + ' overdue duties');
+      if (toReview) bits.push(toReview + ' duties to review');
+      if (noDebrief) bits.push('no debrief for the last session');
+      if (open) bits.push(open + ' open follow-ups');
+      parts.push('&middot; ' + esc_(a.name) + ': ' + (bits.length ? esc_(bits.join(', ')) : 'on track'));
+    });
+    lines.push('Associates:<br>' + parts.join('<br>'));
+  }
   var soon = birthdayPeople_().map(function (p) { return { p: p, d: daysToBirthday_(p.birthday, today_()) }; }).filter(function (x) { return x.d <= 7; }).sort(function (a, b) { return a.d - b.d; });
   if (soon.length) lines.push('Birthdays in the next 7 days:<br>' + soon.map(function (x) { return '&middot; ' + esc_(x.p.name) + ': ' + (x.d === 0 ? 'today' : x.d === 1 ? 'tomorrow' : birthdayLabel_(x.p.birthday)); }).join('<br>'));
   lines.push(button_('Open the admin portal', CONFIG.PORTAL_URL + '#/admin'));
@@ -1490,13 +1767,14 @@ function cohortFlags_(fellows) {
 
 function setupTriggers() {
   ScriptApp.getProjectTriggers().forEach(function (t) {
-    if (['sessionReminder', 'reflectionNudge', 'adminDigest', 'birthdayReminder'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
+    if (['sessionReminder', 'reflectionNudge', 'adminDigest', 'birthdayReminder', 'associateReminder'].indexOf(t.getHandlerFunction()) >= 0) ScriptApp.deleteTrigger(t);
   });
   ScriptApp.newTrigger('sessionReminder').timeBased().onWeekDay(ScriptApp.WeekDay.THURSDAY).atHour(10).create();
   ScriptApp.newTrigger('reflectionNudge').timeBased().onWeekDay(ScriptApp.WeekDay.SATURDAY).atHour(10).create();
   ScriptApp.newTrigger('adminDigest').timeBased().onWeekDay(ScriptApp.WeekDay.MONDAY).atHour(8).create();
   ScriptApp.newTrigger('birthdayReminder').timeBased().everyDays(1).atHour(6).create();
-  Logger.log('Reminders scheduled: Thursday session reminder, Saturday reflection nudge, Monday team digest, daily birthday reminder.');
+  ScriptApp.newTrigger('associateReminder').timeBased().everyDays(1).atHour(7).create();
+  Logger.log('Reminders scheduled: Thursday session reminder, Saturday reflection nudge, Monday team digest, daily birthday reminder, daily associate reminder.');
 }
 
 /* ------------------------------------------------------------------ setup and seed data */

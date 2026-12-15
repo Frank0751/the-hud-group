@@ -107,6 +107,15 @@ signed in as engage@thehudgroupglobal.org:
 
 Only then publish the matching website files, so the portal never calls something the backend does not know yet.
 
+## Associates
+
+An associate is a team member who serves beside the facilitators (for example the TSF Associate). Add them under **Fellows > Add a person** with the role **Associate**, or from **Associates > Add an associate**.
+
+- **What they see:** their own home, session debriefs, duties, check-ins with fellows, a quarterly review, resources, concerns to the team and their profile. They never see fellows' reflections, concerns or evaluations.
+- **What admins do:** give duties (the associate is emailed), approve or send back finished duties, reply to debriefs, read check-ins and assess each quarter's review (released by email).
+- **Reminders:** after you run **setupTriggers**, a daily 7 AM `associateReminder` emails each associate about duties due tomorrow or today, overdue duties (every third day), follow-ups they planned, and a missing debrief. The Monday digest lists how each associate is doing.
+- **Tabs added:** Debriefs, Duties, Checkins, AssocReports. Run **upgradePortal** after pasting the new Code.gs.
+
 ## What lives where in the sheet
 
 | Tab | What it holds |

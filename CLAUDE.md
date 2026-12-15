@@ -413,7 +413,12 @@ features inline so the application form never depends on a second file.
 - **Backend:** one Apps Script web app bound to the "TSF Portal" sheet owned by **engage@thehudgroupglobal.org**
   (`setup` refuses any other account). One tab per table; uploads and report PDFs go to the private "TSF Portal Files"
   Drive folder; all email goes out from engage@. Paste the web app URL into `CONFIG.endpoint` in `assets/portal.js`.
-- **Sign in:** one-time 6-digit code emailed to an address on the People tab. No passwords. Roles: `fellow` and
+- **Associate role:** a third role (`associate`) for team members such as the TSF Associate. Associates get their own screens
+  (`ASSOC_VIEWS` in `portal.js`): home, session debriefs, duties, check-ins with fellows, quarterly review, resources,
+  concerns and profile. Admins manage them under Associates (duties, debrief replies, check-ins, quarterly assessments).
+  Backend: `associateBundle_`, `ASSOC_ACTIONS`, tables Debriefs, Duties, Checkins, AssocReports, and a daily 7 AM
+  `associateReminder`. An associate never receives fellows' reflections, concerns or evaluations.
+- **Sign in:** one-time 6-digit code emailed to an address on the People tab. No passwords. Roles: `fellow`, `associate` and
   `admin`. The server takes the person from the sign-in token, never from the request: a fellow can only read and
   change their own records. Admins see everything and can open any fellow's portal read only ("view as").
 - **What fellows do there:** weekly reflection per session (review and notes, questions, then next steps: "I will"

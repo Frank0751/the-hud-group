@@ -51,6 +51,7 @@
   function F() { return S.viewAs ? S.fd : S.data; }
   function canEdit() { return !S.viewAs; }
   function isAdmin() { return S.data && S.data.me && S.data.me.role === 'admin'; }
+  function isAssoc() { return S.data && S.data.me && S.data.me.role === 'associate'; }
   function count1(s) { return (String(s || '').match(/1/g) || []).length; }
 
   var ICONS = {
@@ -483,6 +484,16 @@
     if (r.name === 'shared') return vShared(r.a);
     if (!S.token) return vLogin();
     if (!S.data) return load();
+    if (isAssoc()) {
+      if (r.name === 'admin' || !ASSOC_VIEWS[r.name || 'home']) { location.replace('#/home'); return; }
+      var aout = ASSOC_VIEWS[r.name || 'home'](r);
+      app.innerHTML = shell(aout, r);
+      window.scrollTo(0, 0);
+      var ah1 = app.querySelector('h1');
+      document.title = (ah1 ? ah1.textContent + ' | ' : '') + 'TSF Portal';
+      if (aout.after) aout.after();
+      return;
+    }
     var admin = isAdmin();
     if (admin && !S.viewAs && r.name !== 'admin') { location.replace('#/admin'); return; }
     if (admin && S.viewAs && r.name === 'admin') { S.viewAs = ''; S.fd = null; store.sset('tsf.viewAs', ''); bump(); }
@@ -508,19 +519,20 @@
   var ADMIN_NAV = [
     ['', 'Overview', 'grid'], ['fellows', 'Fellows', 'users'], ['attendance', 'Attendance', 'check'], ['reflections', 'Reflections (DBS)', 'book'],
     ['assignments', 'Assignments', 'clipboard'], ['reports', 'Quarterly Reports', 'chart'], ['voice', 'Concerns', 'message'],
-    ['roadmap', 'Roadmap', 'map'], ['content', 'Content and Settings', 'settings']
+    ['associates', 'Associates', 'heart'], ['roadmap', 'Roadmap', 'map'], ['content', 'Content and Settings', 'settings']
   ];
 
   function shell(out, r) {
     var admin = isAdmin() && !S.viewAs;
+    var assoc = isAssoc();
     var me = S.data.me;
-    var active = admin ? (r.a === 'fellow' ? 'fellows' : r.a === 'report' ? 'reports' : r.a) : (r.name === 'session' ? 'journey' : r.name || 'home');
+    var active = assoc ? (r.name === 'debrief' ? 'debrief' : r.name || 'home') : admin ? (r.a === 'fellow' ? 'fellows' : r.a === 'report' ? 'reports' : r.a) : (r.name === 'session' ? 'journey' : r.name || 'home');
     var counts = admin ? adminCounts() : {};
-    var nav = (admin ? ADMIN_NAV : FELLOW_NAV).map(function (n) {
+    var nav = (assoc ? ASSOC_NAV : admin ? ADMIN_NAV : FELLOW_NAV).map(function (n) {
       var href = admin ? '#/admin' + (n[0] ? '/' + n[0] : '') : '#/' + n[0];
       return '<a href="' + href + '" class="' + (active === n[0] ? 'active' : '') + '"' + (active === n[0] ? ' aria-current="page"' : '') + '>' + icon(n[2]) + '<span>' + esc(n[1]) + '</span>' + (counts[n[0]] ? '<span class="count">' + counts[n[0]] + '</span>' : '') + '</a>';
     }).join('');
-    var tabs = admin ? [['', 'Overview', 'grid'], ['attendance', 'Attendance', 'check'], ['reflections', 'DBS', 'book'], ['fellows', 'Fellows', 'users']]
+    var tabs = assoc ? [['home', 'Home', 'home'], ['debrief', 'Debriefs', 'book'], ['duties', 'Duties', 'clipboard'], ['followups', 'Fellows', 'users']] : admin ? [['', 'Overview', 'grid'], ['attendance', 'Attendance', 'check'], ['reflections', 'DBS', 'book'], ['fellows', 'Fellows', 'users']]
       : [['home', 'Home', 'home'], ['journey', 'Journey', 'map'], ['bible', 'Bible', 'book'], ['disciples', 'Disciples', 'users']];
     var tabbar = '<nav class="tabbar" aria-label="Main">' + tabs.map(function (t) {
       var href = admin ? '#/admin' + (t[0] ? '/' + t[0] : '') : '#/' + t[0];
@@ -529,9 +541,9 @@
     var person = S.viewAs ? S.fd.me : me;
     var banner = S.viewAs ? '<div class="viewas no-print">' + icon('eye') + '<span>You are viewing ' + esc(S.fd.me.name) + '\'s portal. It is read only.</span><button class="btn btn-sm" data-act="exit-view-as">Back to admin</button></div>' : '';
     return '<div class="shell">' +
-      '<aside class="side" aria-label="Sidebar"><a class="brand" href="' + (admin ? '#/admin' : '#/home') + '"><img src="images/the-hud-group-logo-dark.png" alt="The HuD Group" width="119" height="40"><span><small>' + (admin ? 'Admin' : 'Fellows') + ' portal</small><b>Shadrach Fellowship</b></span></a>' +
+      '<aside class="side" aria-label="Sidebar"><a class="brand" href="' + (admin ? '#/admin' : '#/home') + '"><img src="images/the-hud-group-logo-dark.png" alt="The HuD Group" width="119" height="40"><span><small>' + (assoc ? 'Associates' : admin ? 'Admin' : 'Fellows') + ' portal</small><b>Shadrach Fellowship</b></span></a>' +
       '<nav class="nav" aria-label="Main">' + nav + '</nav>' +
-      '<div class="side-foot"><div class="me-card">' + av(me) + '<div class="who"><b>' + esc(me.name) + '</b><small>' + esc(me.role === 'admin' ? 'Admin' : (S.data.settings.cohortName || 'Fellow')) + '</small></div><button class="icon-btn" data-act="sign-out" title="Sign out" aria-label="Sign out">' + icon('logout') + '</button></div></div></aside>' +
+      '<div class="side-foot"><div class="me-card">' + av(me) + '<div class="who"><b>' + esc(me.name) + '</b><small>' + esc(me.role === 'admin' ? 'Admin' : me.role === 'associate' ? 'Associate' : (S.data.settings.cohortName || 'Fellow')) + '</small></div><button class="icon-btn" data-act="sign-out" title="Sign out" aria-label="Sign out">' + icon('logout') + '</button></div></div></aside>' +
       '<div class="main">' + banner +
       '<header class="topbar no-print"><a class="mobile-brand" href="' + (admin ? '#/admin' : '#/home') + '"><picture><source srcset="images/the-hud-group-logo-dark.png" media="(prefers-color-scheme: dark)"><img src="images/the-hud-group-logo.png" alt="The HuD Group" width="101" height="34"></picture></a>' +
       '<span class="crumb">' + esc(S.data.settings.cohortName || 'The Shadrach Fellowship') + (S.viewAs ? ' &middot; ' + esc(person.name) : '') + '</span><span class="spacer"></span>' +
@@ -544,7 +556,8 @@
     return {
       voice: d.concerns.filter(function (c) { return c.status !== 'resolved'; }).length || 0,
       assignments: d.progress.filter(function (p) { return p.status === 'submitted'; }).length || 0,
-      reports: d.reports.filter(function (r) { return r.status === 'submitted' && !(r.evaluation && r.evaluation.released); }).length || 0
+      reports: d.reports.filter(function (r) { return r.status === 'submitted' && !(r.evaluation && r.evaluation.released); }).length || 0,
+      associates: (d.duties || []).filter(function (x) { return x.status === 'done'; }).length + (d.assocReports || []).filter(function (r) { return r.status === 'submitted' && !(r.evaluation && r.evaluation.released); }).length + (d.debriefs || []).filter(function (x) { return !x.feedback; }).length
     };
   }
 
@@ -1185,7 +1198,7 @@
     var card = '<section class="profile-card"><div class="profile-cover"></div><div class="profile-main">' +
       '<div class="profile-photo">' + av(me, 'xl') + (ro ? '' : '<label class="photo-btn" title="Change photo">' + icon('upload') + '<span class="sr">Change photo</span><input type="file" accept="image/*" data-photo-input hidden></label>') + '</div>' +
       '<div class="profile-id"><h1>' + esc(me.name) + '</h1>' + (headline ? '<div class="profile-headline">' + esc(headline) + '</div>' : '') +
-      '<div class="chips" style="margin-top:10px">' + (place ? '<span class="chip">' + icon('pin').replace('<svg', '<svg style="width:13px;height:13px"') + esc(place) + '</span>' : '') + '<span class="chip purple">' + esc(me.cohort || d.settings.cohortName || 'Shadrach Fellow') + '</span>' + '<span class="chip amber">' + (me.role === 'admin' ? 'Facilitator' : 'Fellow') + '</span>' + (me.birthday ? '<span class="chip">Birthday ' + esc(birthdayText(me.birthday)) + '</span>' : '') + '</div></div>' +
+      '<div class="chips" style="margin-top:10px">' + (place ? '<span class="chip">' + icon('pin').replace('<svg', '<svg style="width:13px;height:13px"') + esc(place) + '</span>' : '') + '<span class="chip purple">' + esc(me.cohort || d.settings.cohortName || 'Shadrach Fellow') + '</span>' + '<span class="chip amber">' + (me.role === 'admin' ? 'Facilitator' : me.role === 'associate' ? 'Associate' : 'Fellow') + '</span>' + (me.birthday ? '<span class="chip">Birthday ' + esc(birthdayText(me.birthday)) + '</span>' : '') + '</div></div>' +
       (ro ? '' : '<div class="profile-actions"><a class="btn btn-ghost btn-sm" href="#profile-edit">' + icon('edit') + 'Edit profile</a>' + (me.photo ? '<button class="btn btn-ghost btn-sm" data-act="adjust-photo">' + icon('edit') + 'Adjust photo</button><button class="btn btn-ghost btn-sm" data-act="remove-photo">Remove photo</button>' : '') + '</div>') + '</div>' +
       '<div class="profile-body"><div><h3>About</h3><p class="profile-bio">' + (me.bio ? nl(me.bio) : '<span class="muted">' + (ro ? 'No bio yet.' : 'Add a short bio: where you serve, what you do and what God is doing in your life.') + '</span>') + '</p></div>' +
       '<div><h3>Contact</h3><ul class="contact-list">' + contact.map(function (c) { return '<li>' + icon(c[0]) + '<span class="small muted">' + c[1] + '</span>' + (c[3] ? '<a href="' + esc(c[3]) + '" target="_blank" rel="noopener">' + esc(c[2]) + '</a>' : '<span>' + esc(c[2]) + '</span>') + '</li>'; }).join('') + '</ul></div></div></section>';
@@ -1203,6 +1216,188 @@
       '<div class="card"><h3>Your privacy</h3><p class="small muted" style="margin-top:6px">Only you and the fellowship admins can see your portal and profile. Reports leave the portal only when you download them or create a share link, and you can withdraw a link at any time.</p>' + (ro ? '' : '<button class="btn btn-ghost btn-sm" data-act="sign-out">' + icon('logout') + 'Sign out</button>') + '</div></div>';
     return { html: card + '<div class="grid g-main" style="margin-top:16px;align-items:start">' + form + side + '</div>' };
   };
+
+  /* ================================================================ associate */
+  var ASSOC_VIEWS = {};
+  var ASSOC_NAV = [
+    ['home', 'Home', 'home'], ['debrief', 'Session debriefs', 'book'], ['duties', 'My duties', 'clipboard'], ['followups', 'Fellows I care for', 'users'],
+    ['review', 'Quarterly review', 'chart'], ['resources', 'Resources', 'library'], ['voice', 'Concerns to the team', 'message'], ['profile', 'My Profile', 'user']
+  ];
+  var DUTY_KIND_LABEL = { followup: 'Follow-up', preparation: 'Preparation', report: 'Report', prayer: 'Prayer', training: 'Training', other: 'Other' };
+  var DUTY_STATE = { todo: ['To do', ''], doing: ['In progress', 'amber'], done: ['Waiting for review', 'blue'], returned: ['Needs another look', 'red'], approved: ['Approved', 'green'] };
+  var CHECK_KIND = { call: 'Call', message: 'Message', visit: 'Visit', prayer: 'Prayed together', other: 'Other' };
+
+  function heldSessions(d) {
+    var t = todayISO();
+    return (d.sessions || []).filter(function (s) { return s.date <= t && s.kind !== 'break'; }).sort(function (a, b) { return a.date < b.date ? 1 : -1; });
+  }
+  function dutyOpen(x) { return x.status !== 'done' && x.status !== 'approved'; }
+
+  // Counts for one associate. Works for the associate's own portal and for the admin view.
+  function assocStats(d, pid) {
+    var today = todayISO();
+    var duties = (d.duties || []).filter(function (x) { return x.personId === pid; });
+    var open = duties.filter(dutyOpen);
+    var held = heldSessions(d).filter(function (s) { return s.kind !== 'induction'; });
+    var deb = (d.debriefs || []).filter(function (x) { return x.personId === pid; });
+    var debBy = mapBy(deb, 'sessionId');
+    var missing = held.filter(function (s) { return !debBy[s.id]; });
+    var checks = (d.checkins || []).filter(function (x) { return x.personId === pid; });
+    return {
+      duties: duties, open: open, overdue: open.filter(function (x) { return x.due && x.due < today; }),
+      toReview: duties.filter(function (x) { return x.status === 'done'; }), approved: duties.filter(function (x) { return x.status === 'approved'; }),
+      held: held, debriefs: deb, debBy: debBy, missing: missing, checkins: checks,
+      openChecks: checks.filter(function (x) { return x.status === 'open'; })
+    };
+  }
+
+  ASSOC_VIEWS.home = function () {
+    var d = S.data, me = d.me, st = d.settings, today = todayISO();
+    var a = assocStats(d, me.id);
+    var hour = new Date().getHours();
+    var greet = hour < 12 ? 'Good morning' : hour < 17 ? 'Good afternoon' : 'Good evening';
+    var next = (d.sessions || []).filter(function (s) { return s.date >= today && s.kind !== 'break'; }).sort(by('date'))[0];
+    var hero = '<section class="hero rise"><div class="eyebrow">' + esc(st.cohortName || 'The Shadrach Fellowship') + ' &middot; Associate</div><h1>' + greet + ', ' + esc(firstName(me.name)) + '.</h1>' +
+      '<p>You serve beside the facilitators. Write a short debrief after each session, keep your duties on track and care for the fellows.</p></section>';
+    var todos = [];
+    var last = heldSessions(d).filter(function (s) { return s.kind !== 'induction'; })[0];
+    if (last) todos.push(todo(!!a.debBy[last.id], 'Write your debrief', 'Week ' + (last.week || '') + ': ' + last.title, '#/debrief/' + last.id));
+    a.open.slice().sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; }).slice(0, 5).forEach(function (x) {
+      todos.push(todo(false, x.title, (x.due ? (x.due < today ? 'Overdue since ' : 'Due ') + fmt(x.due) : 'No due date') + (x.status === 'returned' ? ' &middot; sent back for another look' : ''), '#/duties'));
+    });
+    a.openChecks.filter(function (x) { return x.due && x.due <= today; }).slice(0, 3).forEach(function (x) {
+      var f = (d.fellows || []).filter(function (p) { return p.id === x.fellowId; })[0];
+      todos.push(todo(false, 'Follow up with ' + (f ? f.name : 'a fellow'), 'Planned for ' + fmt(x.due), '#/followups'));
+    });
+    if (!todos.length) todos.push(todo(true, 'Nothing waiting for you', 'Thank you for serving well', '#/duties'));
+    var todoCard = '<div class="card rise"><div class="card-head"><h3>Needs you</h3><span class="sub">' + todos.filter(function (t) { return t.done; }).length + ' of ' + todos.length + ' done</span></div>' + todos.map(function (t) { return t.html; }).join('') + '</div>';
+    var nextCard = next ? '<div class="card rise"><div class="card-head"><h3>Next session</h3><span class="sub">' + esc(st.sessionTime || '') + '</span></div><div class="rowlink"><div class="date-pill now"><small>' + MONTHS[parse(next.date).getMonth()] + '</small><b>' + parse(next.date).getDate() + '</b></div><div class="grow"><div class="title">' + esc(next.title) + '</div><div class="meta">' + esc(fmt(next.date, true)) + (next.passage ? ' &middot; ' + esc(next.passage) : '') + '</div></div></div>' +
+      '<div class="form-actions" style="margin-top:14px">' + ((next.link || st.meetingLink) ? '<a class="btn btn-peach btn-sm" href="' + esc(next.link || st.meetingLink) + '" target="_blank" rel="noopener">Join the session</a>' : '') + '<button class="btn btn-ghost btn-sm" data-act="ics-all">' + icon('calendar') + 'Calendar</button></div></div>' : '';
+    var flagged = (d.fellows || []).filter(function (f) { return f.flags && f.flags.length; });
+    var care = '<div class="card rise"><div class="card-head"><h3>Fellows who may need a call</h3><span class="sub">' + plural(flagged.length, 'fellow') + '</span></div>' + (flagged.length ? '<ul class="list">' + flagged.map(function (f) {
+      return '<li>' + av(f) + '<div class="grow"><div class="title">' + esc(f.name) + '</div><div class="chips" style="margin-top:4px">' + f.flags.map(function (x) { return chip(x, 'red'); }).join('') + '</div></div><button class="btn btn-soft btn-sm" data-act="new-checkin" data-fellow="' + esc(f.id) + '">Check in</button></li>';
+    }).join('') + '</ul>' : empty('check', 'Everyone is on track right now.')) + '</div>';
+    var anns = (d.announcements || []).slice().sort(function (x, y) { return (y.pinned ? 1 : 0) - (x.pinned ? 1 : 0) || (x.createdAt < y.createdAt ? 1 : -1); }).slice(0, 4);
+    var annCard = '<div class="card rise"><div class="card-head"><h3>Announcements</h3></div>' + (anns.length ? '<ul class="list">' + anns.map(function (x) {
+      return '<li><div class="grow"><div class="title">' + esc(x.title) + '</div><div class="small" style="margin-top:4px">' + nl(x.body) + '</div><div class="meta" style="margin-top:4px">' + esc(fmtStamp(x.createdAt)) + '</div></div></li>';
+    }).join('') + '</ul>' : empty('megaphone', 'No announcements yet.')) + '</div>';
+    var stats = '<div class="grid g4 rise" style="margin-bottom:16px">' +
+      statCard(pct(a.debriefs.length, a.held.length || 1), 'var(--purple-mid)', a.debriefs.length + '/' + a.held.length, 'Debriefs') +
+      statCard(pct(a.approved.length + a.toReview.length, a.duties.length || 1), 'var(--green)', (a.approved.length + a.toReview.length) + '/' + a.duties.length, 'Duties finished') +
+      statCard(a.overdue.length ? 0 : 100, 'var(--orange)', plural(a.overdue.length, 'overdue duty', 'overdue duties'), 'On time') +
+      statCard(pct(a.checkins.length ? a.checkins.length - a.openChecks.length : 0, a.checkins.length || 1), 'var(--blue)', plural(a.checkins.length, 'check-in'), 'Check-ins') + '</div>';
+    return { html: hero + stats + '<div class="grid g-main"><div class="stack">' + todoCard + care + '</div><div class="stack">' + nextCard + annCard + '</div></div>' };
+  };
+
+  ASSOC_VIEWS.debrief = function (r) {
+    var d = S.data, a = assocStats(d, d.me.id);
+    var sid = r.a, s = sid ? (d.sessions || []).filter(function (x) { return x.id === sid; })[0] : null;
+    if (sid && s) {
+      var x = a.debBy[s.id] || {};
+      var form = '<form data-form="debrief" data-sid="' + esc(s.id) + '"><div class="card"><div class="card-head"><h2>How the session went</h2>' + (x.updatedAt ? '<span class="sub">Saved ' + esc(fmtStamp(x.updatedAt)) + '</span>' : '') + '</div>' +
+        '<div class="label">Overall, how did it go? (1 low, 5 high)</div><div class="rating-row"><span>Overall</span>' + scale('rating', x.rating, false) + '</div>' +
+        '<div class="field" style="margin-top:14px"><label for="db-w">What went well?</label><textarea class="input" id="db-w" name="wentWell" rows="3">' + esc(x.wentWell || '') + '</textarea></div>' +
+        '<div class="field"><label for="db-i">What should we do better next time?</label><textarea class="input" id="db-i" name="improve" rows="3">' + esc(x.improve || '') + '</textarea></div>' +
+        '<div class="field"><label for="db-o">What did you notice about the fellows?</label><textarea class="input" id="db-o" name="observations" rows="3">' + esc(x.observations || '') + '</textarea><div class="hint">Who spoke up, who was quiet, who seemed to be struggling.</div></div>' +
+        '<div class="field"><label for="db-f">Who will you follow up with?</label><input class="input" id="db-f" name="followUps" value="' + esc(x.followUps || '') + '" placeholder="Names, separated by commas"></div>' +
+        '<div class="field"><label for="db-c">A concern for the team <span class="muted" style="font-weight:400">(optional)</span></label><textarea class="input" id="db-c" name="concern" rows="3">' + esc(x.concern || '') + '</textarea><div class="hint">This goes straight to the admins\' inbox and they can reply.</div></div>' +
+        '<div class="form-actions"><button class="btn" type="submit">' + icon('send') + (x.id ? 'Update my debrief' : 'Send my debrief') + '</button></div></div></form>';
+      var fb = x.feedback ? '<div class="card"><div class="card-head"><h3>Reply from the team</h3></div><div class="feedback"><b>' + esc(x.feedbackBy || 'Team') + '</b><div>' + nl(x.feedback) + '</div></div></div>' : '';
+      return { html: '<a href="#/debrief" class="small" style="text-decoration:none">' + icon('back').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-3px"') + ' All debriefs</a>' + head('Debrief: ' + s.title, esc(fmt(s.date, true)) + (s.passage ? ' &middot; ' + esc(s.passage) : '')) + '<div class="grid g-main" style="align-items:start"><div>' + form + '</div><div>' + fb + '</div></div>' };
+    }
+    var list = heldSessions(d);
+    var rows = list.length ? '<ul class="list">' + list.map(function (x) {
+      var done = a.debBy[x.id];
+      return '<li><a class="rowlink" href="#/debrief/' + esc(x.id) + '"><div class="date-pill"><small>' + MONTHS[parse(x.date).getMonth()] + '</small><b>' + parse(x.date).getDate() + '</b></div><div class="grow"><div class="title">' + esc(x.title) + '</div><div class="meta">' + (x.week ? 'Week ' + esc(x.week) : 'Induction') + (done && done.feedback ? ' &middot; the team replied' : '') + '</div></div>' + (done ? chip('Sent', 'green') : chip('To write', 'amber')) + icon('chevron') + '</a></li>';
+    }).join('') + '</ul>' : empty('book', 'Sessions appear here once they have been held.');
+    return { html: head('Session debriefs', 'A short note after every session. It helps the team see how the cohort is really doing.') + '<div class="card">' + rows + '</div>' };
+  };
+
+  ASSOC_VIEWS.duties = function () {
+    var d = S.data, a = assocStats(d, d.me.id), today = todayISO();
+    var card = function (x) {
+      var s = DUTY_STATE[x.status] || [x.status, ''];
+      var late = x.due && x.due < today && dutyOpen(x);
+      return '<div class="card"><div class="card-head"><div class="chips">' + chip(DUTY_KIND_LABEL[x.kind] || 'Duty') + chip(s[0], s[1]) + (late ? chip('Overdue', 'red') : '') + '</div><span class="sub">' + (x.due ? 'Due ' + esc(fmt(x.due)) : 'No due date') + '</span></div>' +
+        '<h3>' + esc(x.title) + '</h3>' + (x.description ? '<p class="small" style="margin-top:6px">' + nl(x.description) + '</p>' : '') +
+        (x.note ? '<div class="qa" style="margin-top:10px"><div class="q small">Your note</div><div class="a small">' + nl(x.note) + '</div></div>' : '') +
+        (x.feedback ? '<div class="feedback small"><b>' + esc(x.reviewedBy || 'Team') + '</b><div>' + nl(x.feedback) + '</div></div>' : '') +
+        (x.status === 'approved' ? '' : '<div class="form-actions" style="margin-top:12px"><button class="btn btn-soft btn-sm" data-act="update-duty" data-id="' + esc(x.id) + '">' + icon('edit') + (x.status === 'done' ? 'Edit my note' : 'Update progress') + '</button></div>') + '</div>';
+    };
+    var open = a.duties.filter(dutyOpen).sort(function (p, q) { return (p.due || '9') < (q.due || '9') ? -1 : 1; });
+    var wait = a.duties.filter(function (x) { return x.status === 'done'; });
+    var closed = a.duties.filter(function (x) { return x.status === 'approved'; });
+    var sec = function (title, list, none) { return '<div class="qhead" style="margin:22px 0 10px"><h2>' + title + '</h2><span class="muted">' + plural(list.length, 'duty', 'duties') + '</span></div>' + (list.length ? '<div class="grid g2">' + list.map(card).join('') + '</div>' : '<div class="card">' + empty('clipboard', none) + '</div>'); };
+    return { html: head('My duties', 'What the team has asked of you. Update your progress and mark each duty done when it is finished. You will get an email reminder before it is due.') + sec('To do', open, 'No open duties. Thank you.') + sec('Waiting for review', wait, 'Nothing waiting for review.') + sec('Approved', closed, 'Nothing approved yet.') };
+  };
+
+  ASSOC_VIEWS.followups = function () {
+    var d = S.data, a = assocStats(d, d.me.id), today = todayISO();
+    var fellows = (d.fellows || []).slice().sort(by('name'));
+    var last = {};
+    a.checkins.forEach(function (c) { if (!last[c.fellowId] || c.date > last[c.fellowId]) last[c.fellowId] = c.date; });
+    var people = fellows.length ? '<ul class="list">' + fellows.map(function (f) {
+      var days = last[f.id] ? daysBetween(last[f.id], today) : null;
+      return '<li>' + av(f) + '<div class="grow"><div class="title">' + esc(f.name) + '</div><div class="meta">' + (last[f.id] ? 'Last check-in ' + days + ' days ago' : 'No check-in yet') + '</div>' + (f.flags && f.flags.length ? '<div class="chips" style="margin-top:4px">' + f.flags.map(function (x) { return chip(x, 'red'); }).join('') + '</div>' : '') + '</div>' +
+        (f.whatsapp ? '<a class="btn btn-ghost btn-sm" target="_blank" rel="noopener" href="https://wa.me/' + esc(String(f.whatsapp).replace(/\D/g, '')) + '">WhatsApp</a>' : '') + '<button class="btn btn-soft btn-sm" data-act="new-checkin" data-fellow="' + esc(f.id) + '">Check in</button></li>';
+    }).join('') + '</ul>' : empty('users', 'No fellows yet.');
+    var byId = mapBy(fellows, 'id');
+    var log = a.checkins.slice().sort(function (p, q) { return p.date < q.date ? 1 : -1; });
+    var logHtml = log.length ? '<ul class="list">' + log.map(function (c) {
+      var f = byId[c.fellowId];
+      return '<li style="align-items:flex-start"><div class="grow"><div class="chips" style="margin-bottom:6px">' + chip(CHECK_KIND[c.kind] || 'Check-in') + (c.status === 'open' ? chip(c.due && c.due < today ? 'Follow up overdue' : 'Follow up ' + (c.due ? fmt(c.due) : 'open'), c.due && c.due < today ? 'red' : 'amber') : chip('Done', 'green')) + '</div>' +
+        '<div class="title">' + esc(f ? f.name : 'A fellow') + '</div><div class="small">' + nl(c.note || '') + '</div><div class="meta" style="margin-top:4px">' + esc(fmt(c.date)) + '</div>' +
+        '<div class="form-actions" style="margin-top:8px">' + (c.status === 'open' ? '<button class="btn btn-soft btn-sm" data-act="checkin-done" data-id="' + esc(c.id) + '">' + icon('check') + 'Mark followed up</button>' : '') + '<button class="btn btn-ghost btn-sm" data-act="edit-checkin" data-id="' + esc(c.id) + '">Edit</button><button class="btn btn-danger btn-sm" data-act="delete-checkin" data-id="' + esc(c.id) + '">' + icon('trash') + '</button></div></div></li>';
+    }).join('') + '</ul>' : empty('message', 'Your check-ins appear here.');
+    return { html: head('Fellows I care for', 'Log each call, message or visit. Set a follow-up date and the portal will remind you.', '<button class="btn btn-sm" data-act="new-checkin">' + icon('plus') + 'New check-in</button>') +
+      '<div class="grid g-main" style="align-items:start"><div class="card"><div class="card-head"><h2>The cohort</h2></div>' + people + '</div><div class="card"><div class="card-head"><h2>My check-ins</h2></div>' + logHtml + '</div></div>' };
+  };
+
+  function checkinModal(id, fellowId) {
+    var d = S.data, c = id ? (d.checkins || []).filter(function (x) { return x.id === id; })[0] : null;
+    c = c || { kind: 'message', date: todayISO(), fellowId: fellowId || '', note: '', due: '', status: 'open' };
+    var fo = '<option value="">Choose a fellow</option>' + (d.fellows || []).slice().sort(by('name')).map(function (f) { return '<option value="' + esc(f.id) + '"' + (c.fellowId === f.id ? ' selected' : '') + '>' + esc(f.name) + '</option>'; }).join('');
+    openModal(id ? 'Edit check-in' : 'New check-in', '<form data-form="checkin" data-id="' + esc(id || '') + '">' +
+      '<div class="row2"><div class="field"><label for="ck-f">Fellow</label><select class="input" id="ck-f" name="fellowId" required>' + fo + '</select></div><div class="field"><label for="ck-k">How did you connect?</label><select class="input" id="ck-k" name="kind">' + opts(CHECK_KIND, c.kind) + '</select></div></div>' +
+      '<div class="row2"><div class="field"><label for="ck-d">Date</label><input class="input" id="ck-d" name="date" type="date" value="' + esc(c.date || todayISO()) + '"></div><div class="field"><label for="ck-u">Follow up by <span class="muted" style="font-weight:400">(optional)</span></label><input class="input" id="ck-u" name="due" type="date" value="' + esc(c.due || '') + '"></div></div>' +
+      '<div class="field"><label for="ck-n">What did you talk about?</label><textarea class="input" id="ck-n" name="note" rows="4">' + esc(c.note || '') + '</textarea><div class="hint">Only you and the team admins can read this.</div></div>' +
+      '<div class="form-actions"><button class="btn" type="submit">Save</button></div></form>');
+  }
+
+  ASSOC_VIEWS.review = function (r) {
+    var d = S.data, st = d.settings;
+    if (/^Q[1-4]$/.test(r.a)) {
+      var q = r.a, info = quarterInfo(q), rep = (d.assocReports || []).filter(function (x) { return x.quarter === q; })[0] || {};
+      var ans = rep.answers || {}, ratings = ans.ratings || {}, locked = !!(rep.evaluation && rep.evaluation.released), dis = locked ? ' disabled' : '';
+      var qs = (st.assocQuestions || []).map(function (x) { return '<div class="field"><label for="aq-' + x.k + '">' + esc(x.q) + '</label><textarea class="input" id="aq-' + x.k + '" name="' + x.k + '" rows="4"' + dis + '>' + esc(ans[x.k] || '') + '</textarea></div>'; }).join('');
+      var rs = (st.assocRatings || []).map(function (x) { return '<div class="rating-row"><span>' + esc(x.l) + '</span>' + scale('r-' + x.k, ratings[x.k], locked) + '</div>'; }).join('');
+      var s = !rep.status ? 'not-started' : rep.evaluation && rep.evaluation.released ? 'evaluated' : rep.status;
+      return { html: '<a href="#/review" class="small" style="text-decoration:none">' + icon('back').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-3px"') + ' All quarters</a>' + head(q + ' review: ' + info.name, esc(info.field)) +
+        '<div class="chips" style="margin:-8px 0 18px">' + chip((STATUS[s] || [s])[0], (STATUS[s] || [])[1]) + '</div>' +
+        (rep.evaluation && rep.evaluation.released ? evaluationHtml(rep.evaluation, st.assocCriteria) : '') +
+        '<form data-form="assoc-report" data-q="' + q + '"><div class="card"><div class="card-head"><h2>My review</h2>' + (locked ? '<span class="sub">Locked after assessment</span>' : '<span class="sub">Saved as a draft until you submit</span>') + '</div>' + qs +
+        '<div class="label" style="margin-top:6px">Rate yourself this quarter (1 low, 5 high)</div>' + rs + '</div>' +
+        (locked ? '' : '<div class="form-actions" style="margin-top:16px"><button class="btn btn-ghost" type="submit" name="mode" value="draft">Save draft</button><button class="btn" type="submit" name="mode" value="submit">' + icon('send') + (rep.status === 'submitted' ? 'Update submitted review' : 'Submit to the team') + '</button></div>') + '</form>' };
+    }
+    var cards = ['Q1', 'Q2', 'Q3', 'Q4'].map(function (q) {
+      var info = quarterInfo(q), rep = (d.assocReports || []).filter(function (x) { return x.quarter === q; })[0];
+      var s = !rep ? 'not-started' : rep.evaluation && rep.evaluation.released ? 'evaluated' : rep.status, sc = STATUS[s] || [s, ''];
+      return '<div class="card"><div class="card-head"><span class="eyebrow">' + q + '</span>' + chip(sc[0], sc[1]) + '</div><h3>' + esc(info.name) + '</h3><p class="small muted" style="margin-top:6px">' + esc(info.field) + '</p><div class="form-actions"><a class="btn btn-sm ' + (s === 'evaluated' || s === 'submitted' ? 'btn-ghost' : '') + '" href="#/review/' + q + '">' + (s === 'not-started' ? 'Start my review' : s === 'draft' ? 'Continue' : 'Open') + '</a></div></div>';
+    }).join('');
+    return { html: head('Quarterly review', 'At the end of each quarter, look back at your service. Write your review, then read the team\'s assessment when it is released.') + '<div class="grid g2">' + cards + '</div>' };
+  };
+
+  ASSOC_VIEWS.resources = FELLOW_VIEWS.resources;
+  ASSOC_VIEWS.voice = FELLOW_VIEWS.voice;
+  ASSOC_VIEWS.profile = FELLOW_VIEWS.profile;
+
+  function dutyUpdateModal(id) {
+    var x = (S.data.duties || []).filter(function (y) { return y.id === id; })[0];
+    if (!x) return;
+    var so = [['todo', 'To do'], ['doing', 'In progress'], ['done', 'Done, ready for review']].map(function (s) { return '<option value="' + s[0] + '"' + ((x.status === s[0] || (x.status === 'returned' && s[0] === 'todo')) ? ' selected' : '') + '>' + s[1] + '</option>'; }).join('');
+    openModal(x.title, (x.description ? '<p class="small">' + nl(x.description) + '</p>' : '') + '<form data-form="duty" data-id="' + esc(x.id) + '"><div class="field"><label for="du-s">Progress</label><select class="input" id="du-s" name="status">' + so + '</select></div>' +
+      '<div class="field"><label for="du-n">Note to the team</label><textarea class="input" id="du-n" name="note" rows="4">' + esc(x.note || '') + '</textarea><div class="hint">What you did, what is left, or what is blocking you.</div></div><div class="form-actions"><button class="btn" type="submit">Save</button></div></form>');
+  }
 
   /* ================================================================ admin */
   var ADMIN_VIEWS = {};
@@ -1271,13 +1466,13 @@
     };
   };
 
-  function personModal(id) {
-    var p = S.data.people.filter(function (x) { return x.id === id; })[0] || { role: 'fellow', status: 'active', cohort: S.data.settings.cohortName };
+  function personModal(id, role) {
+    var p = S.data.people.filter(function (x) { return x.id === id; })[0] || { role: role || 'fellow', status: 'active', cohort: S.data.settings.cohortName };
     var opt = function (list, v) { return list.map(function (x) { return '<option value="' + x[0] + '"' + (v === x[0] ? ' selected' : '') + '>' + x[1] + '</option>'; }).join(''); };
     openModal(p.id ? 'Edit ' + p.name : 'Add a person', '<form data-form="person" data-id="' + esc(p.id || '') + '">' +
       '<div class="photo-field"><div id="pp-photo-preview">' + av(p, 'xl') + '</div><div><label class="btn btn-soft btn-sm">' + icon('upload') + 'Upload a photo<input type="file" accept="image/*" data-photo-input data-admin hidden></label>' + (p.photo ? ' <button type="button" class="btn btn-ghost btn-sm" data-act="clear-admin-photo">Remove</button>' : '') + '<div class="hint">A clear head and shoulders photo works best. It is cropped to a square.</div></div><input type="hidden" id="pp-photo" name="photo" value="' + esc(p.photo || '') + '"></div>' +
       '<div class="row2"><div class="field"><label for="pp-name">Full name</label><input class="input" id="pp-name" name="name" required value="' + esc(p.name || '') + '"></div><div class="field"><label for="pp-email">Email (used to sign in)</label><input class="input" id="pp-email" name="email" type="email" required value="' + esc(p.email || '') + '"></div></div>' +
-      '<div class="row3"><div class="field"><label for="pp-role">Role</label><select class="input" id="pp-role" name="role">' + opt([['fellow', 'Fellow'], ['admin', 'Admin']], p.role) + '</select></div><div class="field"><label for="pp-status">Status</label><select class="input" id="pp-status" name="status">' + opt([['active', 'Active'], ['paused', 'Paused'], ['dropped', 'Dropped off'], ['graduated', 'Graduated']], p.status) + '</select></div><div class="field"><label for="pp-cohort">Cohort</label><input class="input" id="pp-cohort" name="cohort" value="' + esc(p.cohort || '') + '"></div></div>' +
+      '<div class="row3"><div class="field"><label for="pp-role">Role</label><select class="input" id="pp-role" name="role">' + opt([['fellow', 'Fellow'], ['associate', 'Associate'], ['admin', 'Admin']], p.role) + '</select></div><div class="field"><label for="pp-status">Status</label><select class="input" id="pp-status" name="status">' + opt([['active', 'Active'], ['paused', 'Paused'], ['dropped', 'Dropped off'], ['graduated', 'Graduated']], p.status) + '</select></div><div class="field"><label for="pp-cohort">Cohort</label><input class="input" id="pp-cohort" name="cohort" value="' + esc(p.cohort || '') + '"></div></div>' +
       '<div class="row2"><div class="field"><label for="pp-city">City</label><input class="input" id="pp-city" name="city" value="' + esc(p.city || '') + '"></div><div class="field"><label for="pp-country">Country</label><input class="input" id="pp-country" name="country" value="' + esc(p.country || '') + '"></div></div>' +
       '<div class="row2"><div class="field"><label for="pp-occ">What they do</label><input class="input" id="pp-occ" name="occupation" value="' + esc(p.occupation || '') + '"></div><div class="field"><label for="pp-church">Church or fellowship</label><input class="input" id="pp-church" name="church" value="' + esc(p.church || '') + '"></div></div>' +
       birthdayPicker('pp', p.birthday, '') +
@@ -1569,7 +1764,116 @@
   }
 
   /* ================================================================ actions (clicks) */
+  /* ================================================================ admin: associates */
+  function assocList() { return S.data.people.filter(function (p) { return p.role === 'associate' && p.status !== 'removed'; }).sort(by('name')); }
+
+  ADMIN_VIEWS.associates = function (r) {
+    var d = S.data, today = todayISO();
+    if (r.b) return adminAssociate(r);
+    var list = assocList();
+    var cards = list.map(function (p) {
+      var a = assocStats(d, p.id);
+      var bits = [a.overdue.length ? chip(plural(a.overdue.length, 'overdue duty', 'overdue duties'), 'red') : '', a.toReview.length ? chip(plural(a.toReview.length, 'duty', 'duties') + ' to review', 'blue') : '', a.missing.length ? chip(plural(a.missing.length, 'missing debrief'), 'amber') : '', a.openChecks.length ? chip(plural(a.openChecks.length, 'open follow-up'), 'amber') : ''].filter(String).join('');
+      return '<a class="card rowlink" href="#/admin/associates/' + esc(p.id) + '" style="display:block;text-decoration:none;color:inherit"><div class="person" style="margin-bottom:10px">' + av(p) + '<div><b>' + esc(p.name) + '</b><small>' + esc(p.email) + '</small></div></div>' +
+        '<div class="grid g3" style="gap:8px;margin-bottom:10px"><div><div class="small muted">Debriefs</div><b>' + a.debriefs.length + '/' + a.held.length + '</b></div><div><div class="small muted">Duties finished</div><b>' + (a.approved.length + a.toReview.length) + '/' + a.duties.length + '</b></div><div><div class="small muted">Check-ins</div><b>' + a.checkins.length + '</b></div></div>' +
+        '<div class="chips">' + (bits || chip('On track', 'green')) + '</div></a>';
+    }).join('');
+    return { html: head('Associates', 'Team members who serve beside the facilitators. Give them duties, read their debriefs, and assess them each quarter.', '<button class="btn btn-sm" data-act="add-associate">' + icon('plus') + 'Add an associate</button>') +
+      (list.length ? '<div class="grid g2">' + cards + '</div>' : '<div class="card">' + empty('users', 'No associates yet. Add one, then send the welcome email from Fellows.') + '</div>') };
+  };
+
+  function adminAssociate(r) {
+    var d = S.data, p = d.people.filter(function (x) { return x.id === r.b; })[0], today = todayISO();
+    if (!p || p.role !== 'associate') return { html: head('Associate not found') + '<a class="btn" href="#/admin/associates">Back</a>' };
+    var a = assocStats(d, p.id), tab = r.c || 'duties';
+    var tabs = '<div class="tabs">' + [['duties', 'Duties'], ['debriefs', 'Debriefs'], ['checkins', 'Check-ins'], ['reviews', 'Quarterly review']].map(function (t) { return '<a href="#/admin/associates/' + esc(p.id) + '/' + t[0] + '" class="' + (tab === t[0] ? 'active' : '') + '">' + t[1] + '</a>'; }).join('') + '</div>';
+    var body = '';
+    if (tab === 'duties') {
+      var rows = a.duties.slice().sort(function (x, y) { return (x.due || '9') < (y.due || '9') ? -1 : 1; }).map(function (x) {
+        var s = DUTY_STATE[x.status] || [x.status, ''], late = x.due && x.due < today && dutyOpen(x);
+        return '<div class="card"><div class="card-head"><div class="chips">' + chip(DUTY_KIND_LABEL[x.kind] || 'Duty') + chip(s[0], s[1]) + (late ? chip('Overdue', 'red') : '') + '</div><span class="sub">' + (x.due ? 'Due ' + esc(fmt(x.due)) : 'No due date') + '</span></div><h3>' + esc(x.title) + '</h3>' +
+          (x.description ? '<p class="small" style="margin-top:6px">' + nl(x.description) + '</p>' : '') + (x.note ? '<div class="qa" style="margin-top:10px"><div class="q small">' + esc(firstName(p.name)) + '\'s note</div><div class="a small">' + nl(x.note) + '</div></div>' : '') +
+          (x.feedback ? '<div class="feedback small"><b>' + esc(x.reviewedBy || '') + '</b><div>' + nl(x.feedback) + '</div></div>' : '') +
+          '<div class="form-actions" style="margin-top:12px">' + (x.status === 'done' || x.status === 'approved' || x.status === 'returned' ? '<button class="btn btn-soft btn-sm" data-act="review-duty" data-id="' + esc(x.id) + '">' + icon('check') + 'Review</button>' : '') + '<button class="btn btn-ghost btn-sm" data-act="edit-duty" data-id="' + esc(x.id) + '" data-pid="' + esc(p.id) + '">' + icon('edit') + 'Edit</button><button class="btn btn-danger btn-sm" data-act="delete-duty" data-id="' + esc(x.id) + '">' + icon('trash') + '</button></div></div>';
+      }).join('');
+      body = '<div class="form-actions" style="margin-bottom:14px"><button class="btn btn-sm" data-act="edit-duty" data-pid="' + esc(p.id) + '">' + icon('plus') + 'Give a duty</button></div>' + (rows ? '<div class="grid g2">' + rows + '</div>' : '<div class="card">' + empty('clipboard', 'No duties yet. Give ' + esc(firstName(p.name)) + ' the first one.') + '</div>');
+    } else if (tab === 'debriefs') {
+      var sessById = mapBy(d.sessions, 'id');
+      var ds = a.debriefs.slice().sort(function (x, y) { return ((sessById[x.sessionId] || {}).date || '') < ((sessById[y.sessionId] || {}).date || '') ? 1 : -1; });
+      var miss = a.missing.length ? '<div class="card" style="margin-bottom:14px"><div class="card-head"><h3>Not written yet</h3></div><div class="chips">' + a.missing.slice(0, 12).map(function (s) { return chip('Week ' + (s.week || '') + ': ' + s.title, 'amber'); }).join('') + '</div></div>' : '';
+      body = miss + (ds.length ? ds.map(function (x) {
+        var s = sessById[x.sessionId] || {};
+        return '<div class="card"><div class="card-head"><div><div class="eyebrow">Week ' + esc(s.week || '') + ' &middot; ' + esc(fmt(s.date)) + '</div><h3 style="margin-top:4px">' + esc(s.title || '') + '</h3></div><div class="chips">' + (x.rating ? chip(x.rating + ' of 5', 'purple') : '') + '<button class="btn btn-soft btn-sm" data-act="debrief-reply" data-id="' + esc(x.id) + '">' + icon('message') + (x.feedback ? 'Edit reply' : 'Reply') + '</button></div></div>' +
+          [['Went well', x.wentWell], ['To improve', x.improve], ['Noticed about the fellows', x.observations], ['Will follow up with', x.followUps], ['Concern for the team', x.concern]].filter(function (y) { return y[1]; }).map(function (y) { return '<div class="qa" style="margin-top:8px"><div class="q small">' + y[0] + '</div><div class="a small">' + nl(y[1]) + '</div></div>'; }).join('') +
+          (x.feedback ? '<div class="feedback small"><b>' + esc(x.feedbackBy || '') + '</b><div>' + nl(x.feedback) + '</div></div>' : '') + '</div>';
+      }).join('') : '<div class="card">' + empty('book', 'No debriefs yet.') + '</div>');
+    } else if (tab === 'checkins') {
+      var byF = mapBy(d.people, 'id');
+      body = a.checkins.length ? '<div class="card"><ul class="list">' + a.checkins.slice().sort(function (x, y) { return x.date < y.date ? 1 : -1; }).map(function (c) {
+        var f = byF[c.fellowId];
+        return '<li style="align-items:flex-start"><div class="grow"><div class="chips" style="margin-bottom:6px">' + chip(CHECK_KIND[c.kind] || 'Check-in') + (c.status === 'open' ? chip(c.due && c.due < today ? 'Follow up overdue' : 'Follow up open', c.due && c.due < today ? 'red' : 'amber') : chip('Done', 'green')) + '</div><div class="title">' + esc(f ? f.name : 'A fellow') + '</div><div class="small">' + nl(c.note || '') + '</div><div class="meta" style="margin-top:4px">' + esc(fmt(c.date)) + (c.due ? ' &middot; follow up by ' + esc(fmt(c.due)) : '') + '</div></div></li>';
+      }).join('') + '</ul></div>' : '<div class="card">' + empty('users', 'No check-ins logged yet.') + '</div>';
+    } else {
+      body = ['Q1', 'Q2', 'Q3', 'Q4'].map(function (q) {
+        var rep = (d.assocReports || []).filter(function (x) { return x.personId === p.id && x.quarter === q; })[0] || {};
+        var ans = rep.answers, ev = rep.evaluation || { ratings: {} }, st = d.settings;
+        var self = ans ? (st.assocQuestions || []).map(function (x) { return '<div class="qa"><div class="q">' + esc(x.q) + '</div><div class="a">' + (ans[x.k] ? nl(ans[x.k]) : '<span class="muted">No answer</span>') + '</div></div>'; }).join('') +
+          (st.assocRatings || []).map(function (x) { var v = ans.ratings && ans.ratings[x.k]; return '<div class="rating-row"><span>' + esc(x.l) + '</span><b>' + (v ? v + ' / 5' : 'Not rated') + '</b></div>'; }).join('') : '<p class="muted small">Not written yet. You can still assess from what you have seen.</p>';
+        var form = '<form data-form="assoc-eval" data-pid="' + esc(p.id) + '" data-q="' + q + '"><div class="label" style="margin-top:14px">Your assessment</div>' +
+          (st.assocCriteria || []).map(function (c) { return '<div class="rating-row"><span>' + esc(c.l) + '</span>' + scale('e' + q + '-' + c.k, ev.ratings && ev.ratings[c.k], false) + '</div>'; }).join('') +
+          '<div class="field" style="margin-top:12px"><label>Strengths</label><textarea class="input" name="strengths" rows="3">' + esc(ev.strengths || '') + '</textarea></div><div class="field"><label>Areas to grow</label><textarea class="input" name="growth" rows="3">' + esc(ev.growth || '') + '</textarea></div><div class="field"><label>Comment</label><textarea class="input" name="comment" rows="3">' + esc(ev.comment || '') + '</textarea></div>' +
+          '<div class="field"><label class="check"><input type="checkbox" name="released"' + (ev.released ? ' checked' : '') + '> Release to ' + esc(firstName(p.name)) + ' (they get an email)</label></div><div class="form-actions"><button class="btn btn-sm" type="submit">Save assessment</button></div></form>';
+        return '<details class="card" style="margin-bottom:12px"' + (rep.status === 'submitted' && !ev.released ? ' open' : '') + '><summary style="cursor:pointer;font-weight:700">' + q + ': ' + esc(quarterInfo(q).name) + ' ' + chip((STATUS[rep.status] || ['Not started'])[0], rep.status === 'submitted' ? 'blue' : 'amber') + (ev.released ? ' ' + chip('Released', 'green') : '') + '</summary><div style="margin-top:12px">' + self + form + '</div></details>';
+      }).join('');
+    }
+    return { html: '<a href="#/admin/associates" class="small" style="text-decoration:none">' + icon('back').replace('<svg', '<svg style="width:15px;height:15px;vertical-align:-3px"') + ' All associates</a>' + head(p.name, esc(p.email) + (p.phone ? ' &middot; ' + esc(p.phone) : ''), '<button class="btn btn-ghost btn-sm" data-act="edit-person" data-id="' + esc(p.id) + '">' + icon('edit') + 'Edit</button>') + tabs + body };
+  }
+
+  function dutyAdminModal(id, pid) {
+    var x = id ? S.data.duties.filter(function (y) { return y.id === id; })[0] : null;
+    x = x || { personId: pid, kind: 'other', due: '', title: '', description: '', status: 'todo' };
+    openModal(id ? 'Edit duty' : 'Give a duty', '<form data-form="duty-assign" data-id="' + esc(id || '') + '" data-pid="' + esc(x.personId) + '">' +
+      '<div class="field"><label for="dy-t">What needs doing?</label><input class="input" id="dy-t" name="title" required value="' + esc(x.title || '') + '"></div>' +
+      '<div class="field"><label for="dy-d">Details</label><textarea class="input" id="dy-d" name="description" rows="4">' + esc(x.description || '') + '</textarea></div>' +
+      '<div class="row2"><div class="field"><label for="dy-k">Type</label><select class="input" id="dy-k" name="kind">' + opts(DUTY_KIND_LABEL, x.kind) + '</select></div><div class="field"><label for="dy-u">Due</label><input class="input" id="dy-u" name="due" type="date" value="' + esc(x.due || '') + '"></div></div>' +
+      '<div class="hint" style="margin-bottom:12px">' + (id ? 'Changes are saved quietly.' : 'The associate gets an email now, and reminders before and after the due date.') + '</div><div class="form-actions"><button class="btn" type="submit">Save</button></div></form>');
+  }
+
   var ACT = {};
+  ACT['add-associate'] = function () { personModal('', 'associate'); };
+  ACT['update-duty'] = function (el) { dutyUpdateModal(el.getAttribute('data-id')); };
+  ACT['new-checkin'] = function (el) { checkinModal('', el && el.getAttribute ? el.getAttribute('data-fellow') : ''); };
+  ACT['edit-checkin'] = function (el) { checkinModal(el.getAttribute('data-id')); };
+  ACT['checkin-done'] = function (el) {
+    var c = S.data.checkins.filter(function (x) { return x.id === el.getAttribute('data-id'); })[0];
+    run(el, api('saveCheckin', { id: c.id, fellowId: c.fellowId, kind: c.kind, date: c.date, note: c.note, due: c.due, status: 'done' }), 'Marked as followed up').then(function (r) { upsert(S.data.checkins, r.checkin); bump(); render(); });
+  };
+  ACT['delete-checkin'] = function (el) {
+    confirmBox('Delete this check-in?', 'Delete', true).then(function (ok) {
+      if (!ok) return;
+      var id = el.getAttribute('data-id');
+      api('deleteCheckin', { id: id }).then(function () { S.data.checkins = S.data.checkins.filter(function (x) { return x.id !== id; }); bump(); render(); }, function (e) { toast(e.message, true); });
+    });
+  };
+  ACT['edit-duty'] = function (el) { dutyAdminModal(el.getAttribute('data-id'), el.getAttribute('data-pid')); };
+  ACT['delete-duty'] = function (el) {
+    confirmBox('Delete this duty? This cannot be undone.', 'Delete', true).then(function (ok) {
+      if (!ok) return;
+      var id = el.getAttribute('data-id');
+      api('adminDelete', { table: 'Duties', id: id }).then(function () { S.data.duties = S.data.duties.filter(function (x) { return x.id !== id; }); bump(); render(); }, function (e) { toast(e.message, true); });
+    });
+  };
+  ACT['review-duty'] = function (el) {
+    var x = S.data.duties.filter(function (y) { return y.id === el.getAttribute('data-id'); })[0];
+    openModal('Review: ' + x.title, (x.note ? '<div class="qa"><div class="q small">Their note</div><div class="a small">' + nl(x.note) + '</div></div>' : '<p class="muted small">No note was left.</p>') +
+      '<form data-form="duty-review" data-id="' + esc(x.id) + '"><div class="field" style="margin-top:12px"><label for="dr-f">Your feedback</label><textarea class="input" id="dr-f" name="feedback" rows="3">' + esc(x.feedback || '') + '</textarea></div>' +
+      '<div class="form-actions"><button class="btn" type="submit" name="s" value="approved">' + icon('check') + 'Approve</button><button class="btn btn-ghost" type="submit" name="s" value="returned">Send back</button></div></form>');
+  };
+  ACT['debrief-reply'] = function (el) {
+    var x = S.data.debriefs.filter(function (y) { return y.id === el.getAttribute('data-id'); })[0];
+    openModal('Reply to the debrief', '<form data-form="debrief-feedback" data-id="' + esc(x.id) + '"><div class="field"><label for="dbf">Your reply</label><textarea class="input" id="dbf" name="feedback" rows="4">' + esc(x.feedback || '') + '</textarea><div class="hint">They get an email and see it in their portal.</div></div><div class="form-actions"><button class="btn" type="submit">Save</button></div></form>');
+  };
+
   ACT['close-modal'] = closeModal;
   ACT.reload = function () { location.reload(); };
   ACT.go = function (el) { location.hash = el.getAttribute('data-href'); };
@@ -1583,9 +1887,9 @@
   ACT['login-resend'] = function (el) { run(el, api('requestCode', { email: S.loginEmail }), 'A new code is on its way'); };
   ACT['more-menu'] = function () {
     var admin = isAdmin() && !S.viewAs;
-    var onBar = admin ? ['', 'attendance', 'reflections', 'fellows'] : ['home', 'journey', 'bible', 'disciples'];
-    var items = (admin ? ADMIN_NAV : FELLOW_NAV).filter(function (n) { return onBar.indexOf(n[0]) < 0; });
-    openModal('More', '<div class="more-grid">' + items.map(function (n) { return '<a href="' + (admin ? '#/admin/' + n[0] : '#/' + n[0]) + '">' + icon(n[2]) + esc(n[1]) + '</a>'; }).join('') + '<a href="#" data-act="sign-out">' + icon('logout') + 'Sign out</a></div>');
+    var onBar = isAssoc() ? ['home', 'debrief', 'duties', 'followups'] : admin ? ['', 'attendance', 'reflections', 'fellows'] : ['home', 'journey', 'bible', 'disciples'];
+    var items = (isAssoc() ? ASSOC_NAV : admin ? ADMIN_NAV : FELLOW_NAV).filter(function (n) { return onBar.indexOf(n[0]) < 0; });
+    openModal('More', '<div class="more-grid">' + items.map(function (n) { return '<a href="' + (admin && !isAssoc() ? '#/admin/' + n[0] : '#/' + n[0]) + '">' + icon(n[2]) + esc(n[1]) + '</a>'; }).join('') + '<a href="#" data-act="sign-out">' + icon('logout') + 'Sign out</a></div>');
   };
   ACT['view-as'] = function (el) {
     var id = el.getAttribute('data-id');
@@ -1866,6 +2170,44 @@
 
   /* ================================================================ forms */
   var FORM = {};
+  FORM.debrief = function (form, btn) {
+    var v = vals(form);
+    run(btn, api('saveDebrief', { sessionId: form.getAttribute('data-sid'), rating: v.rating, wentWell: v.wentWell, improve: v.improve, observations: v.observations, followUps: v.followUps, concern: v.concern }), 'Your debrief is saved').then(function (r) { upsert(S.data.debriefs, r.debrief); bump(); location.hash = '#/debrief'; render(); });
+  };
+  FORM.duty = function (form, btn) {
+    var v = vals(form);
+    run(btn, api('saveDuty', { id: form.getAttribute('data-id'), status: v.status, note: v.note }), 'Saved').then(function (r) { upsert(S.data.duties, r.duty); bump(); closeModal(); render(); });
+  };
+  FORM.checkin = function (form, btn) {
+    var v = vals(form); v.id = form.getAttribute('data-id') || undefined; v.status = v.due ? 'open' : 'done';
+    run(btn, api('saveCheckin', v), 'Check-in saved').then(function (r) { upsert(S.data.checkins, r.checkin); bump(); closeModal(); render(); });
+  };
+  FORM['assoc-report'] = function (form, btn, submitter) {
+    var v = vals(form), st = S.data.settings, answers = { ratings: {} };
+    (st.assocQuestions || []).forEach(function (x) { answers[x.k] = v[x.k]; });
+    (st.assocRatings || []).forEach(function (x) { answers.ratings[x.k] = v['r-' + x.k] ? Number(v['r-' + x.k]) : null; });
+    var submit = submitter && submitter.value === 'submit';
+    run(submitter || btn, api('saveAssocReport', { quarter: form.getAttribute('data-q'), answers: answers, submit: submit }), submit ? 'Submitted to the team' : 'Draft saved').then(function (r) { S.data.assocReports = (S.data.assocReports || []).filter(function (x) { return x.id !== r.report.id; }).concat([r.report]); bump(); render(); });
+  };
+  FORM['duty-assign'] = function (form, btn) {
+    var v = vals(form), id = form.getAttribute('data-id');
+    var rec = { title: v.title, description: v.description, kind: v.kind, due: v.due };
+    if (id) rec.id = id; else rec.personId = form.getAttribute('data-pid');
+    if (id) rec.personId = form.getAttribute('data-pid');
+    run(btn, api('adminSave', { table: 'Duties', record: rec }), id ? 'Duty saved' : 'Duty given and the associate has been emailed').then(function (r) { upsert(S.data.duties, r.record); bump(); closeModal(); render(); });
+  };
+  FORM['duty-review'] = function (form, btn, submitter) {
+    run(submitter || btn, api('reviewDuty', { id: form.getAttribute('data-id'), status: submitter ? submitter.value : 'approved', feedback: vals(form).feedback }), 'Review saved').then(function (r) { upsert(S.data.duties, r.duty); bump(); closeModal(); render(); });
+  };
+  FORM['debrief-feedback'] = function (form, btn) {
+    run(btn, api('feedbackDebrief', { id: form.getAttribute('data-id'), feedback: vals(form).feedback }), 'Reply saved').then(function (r) { upsert(S.data.debriefs, r.debrief); bump(); closeModal(); render(); });
+  };
+  FORM['assoc-eval'] = function (form, btn) {
+    var v = vals(form), q = form.getAttribute('data-q'), pid = form.getAttribute('data-pid'), ev = { ratings: {}, strengths: v.strengths, growth: v.growth, comment: v.comment, released: v.released };
+    (S.data.settings.assocCriteria || []).forEach(function (c) { ev.ratings[c.k] = v['e' + q + '-' + c.k] ? Number(v['e' + q + '-' + c.k]) : null; });
+    run(btn, api('evaluateAssocReport', { personId: pid, quarter: q, evaluation: ev }), ev.released ? 'Saved and released' : 'Assessment saved').then(function (r) { S.data.assocReports = (S.data.assocReports || []).filter(function (x) { return x.id !== r.report.id; }).concat([r.report]); bump(); render(); });
+  };
+
   function vals(form) {
     var o = {};
     Array.prototype.forEach.call(form.elements, function (el) {
